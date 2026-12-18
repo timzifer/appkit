@@ -36,18 +36,22 @@ func TestMain(m *testing.M) {
 	hostApp.Send(sym.SelSetDelegate, hostDelegate)
 
 	code := 1
-	go func() {
-		code = m.Run()
-		mainthread.Async(func() {
-			hostApp.Send(sym.SelStop, objc.ID(0))
-			ev := objc.ID(sym.ClsNSEvent).Send(
-				sym.SelOtherEventWithTypeLocationModifierFlagsTimestampWindowNumberContextSubtypeData1Data2,
-				uint(15), sym.Point{}, uint(0), float64(0), 0, objc.ID(0), int16(0), 0, 0)
-			hostApp.Send(sym.SelPostEventAtStart, ev, true)
-		})
-	}()
+	// Start the tests from inside the host's loop: only then is NSApp
+	// running, which is what Hosted means.
+	mainthread.Async(func() { go runTests(m, &code) })
 	hostApp.Send(sym.SelRun)
 	os.Exit(code)
+}
+
+func runTests(m *testing.M, code *int) {
+	*code = m.Run()
+	mainthread.Async(func() {
+		hostApp.Send(sym.SelStop, objc.ID(0))
+		ev := objc.ID(sym.ClsNSEvent).Send(
+			sym.SelOtherEventWithTypeLocationModifierFlagsTimestampWindowNumberContextSubtypeData1Data2,
+			uint(15), sym.Point{}, uint(0), float64(0), 0, objc.ID(0), int16(0), 0, 0)
+		hostApp.Send(sym.SelPostEventAtStart, ev, true)
+	})
 }
 
 func TestModeHosted(t *testing.T) {
