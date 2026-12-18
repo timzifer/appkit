@@ -1,0 +1,154 @@
+# Objective-C messages appkit sends, one per line: <Class> <+|-><selector>
+# '+' is a class method, '-' an instance method. cmd/objcgen turns this list
+# into zsymbols_darwin.go; Bind() verifies every line against the running
+# system before the first message goes out. A selector that is not listed here
+# has no Sel* variable and does not compile.
+#
+# Regenerate after editing: go generate ./internal/sym
+
+# Foundation
+NSObject +alloc
+NSObject -init
+NSObject -retain
+NSObject -release
+NSObject -autorelease
+NSObject +respondsToSelector:
+NSObject +instancesRespondToSelector:
+NSObject -conformsToProtocol:
+NSObject -performSelectorOnMainThread:withObject:waitUntilDone:modes:
+
+NSAutoreleasePool -drain
+
+NSString +stringWithUTF8String:
+NSString -UTF8String
+NSData +dataWithBytes:length:
+NSArray -count
+NSArray -objectAtIndex:
+NSArray -firstObject
+NSMutableArray +array
+NSMutableArray -addObject:
+NSDictionary -objectForKey:
+NSNumber -unsignedIntValue
+NSDate +distantPast
+
+NSURL +URLWithString:
+NSURL +fileURLWithPath:
+NSURL -absoluteString
+
+NSNotificationCenter +defaultCenter
+NSNotificationCenter -addObserver:selector:name:object:
+NSNotificationCenter -removeObserver:
+NSDistributedNotificationCenter +defaultCenter
+NSUserDefaults +standardUserDefaults
+NSUserDefaults -stringForKey:
+
+NSProcessInfo +processInfo
+NSProcessInfo -beginActivityWithOptions:reason:
+NSProcessInfo -endActivity:
+
+NSBundle +mainBundle
+NSBundle -bundlePath
+NSBundle -bundleIdentifier
+NSBundle -resourcePath
+NSBundle -privateFrameworksPath
+NSBundle -executablePath
+NSBundle -objectForInfoDictionaryKey:
+
+# NSApplication and its delegate
+NSApplication +sharedApplication
+NSApplication -setActivationPolicy:
+NSApplication -activationPolicy
+NSApplication -run
+NSApplication -stop:
+NSApplication -isRunning
+NSApplication -finishLaunching
+NSApplication -activateIgnoringOtherApps:
+NSApplication -postEvent:atStart:
+NSApplication -currentEvent
+NSApplication -nextEventMatchingMask:untilDate:inMode:dequeue:
+NSApplication -sendEvent:
+NSApplication -updateWindows
+NSApplication -setDelegate:
+NSApplication -delegate
+NSApplication -mainMenu
+NSApplication -setMainMenu:
+NSApplication -replyToApplicationShouldTerminate:
+NSApplication -dockTile
+NSApplication -setApplicationIconImage:
+NSApplication -requestUserAttention:
+NSApplication -cancelUserAttentionRequest:
+NSApplication -effectiveAppearance
+
+NSEvent +otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:
+NSEvent +mouseLocation
+
+NSAppleEventManager +sharedAppleEventManager
+NSAppleEventManager -setEventHandler:andSelector:forEventClass:andEventID:
+NSAppleEventManager -removeEventHandlerForEventClass:andEventID:
+NSAppleEventDescriptor -paramDescriptorForKeyword:
+NSAppleEventDescriptor -stringValue
+NSAppleEventDescriptor -numberOfItems
+NSAppleEventDescriptor -descriptorAtIndex:
+NSAppleEventDescriptor -fileURLValue
+NSAppleEventDescriptor -eventClass
+NSAppleEventDescriptor -eventID
+
+NSDockTile -setBadgeLabel:
+NSDockTile -display
+
+# menu
+NSMenu -initWithTitle:
+NSMenu -addItem:
+NSMenu -setAutoenablesItems:
+NSMenu -setDelegate:
+NSMenu -performActionForItemAtIndex:
+NSMenu -numberOfItems
+NSMenu -itemAtIndex:
+NSMenuItem -submenu
+NSMenuItem +separatorItem
+NSMenuItem -initWithTitle:action:keyEquivalent:
+NSMenuItem -setTarget:
+NSMenuItem -setTag:
+NSMenuItem -tag
+NSMenuItem -setEnabled:
+NSMenuItem -setState:
+NSMenuItem -setToolTip:
+NSMenuItem -setSubmenu:
+NSMenuItem -setImage:
+NSMenuItem -setKeyEquivalentModifierMask:
+
+# image
+NSImage -initWithData:
+NSImage -size
+NSImage -setSize:
+NSImage -setTemplate:
+
+# screen
+NSScreen +screens
+NSScreen -frame
+NSScreen -visibleFrame
+NSScreen -backingScaleFactor
+NSScreen -deviceDescription
+NSScreen -localizedName
+
+# appearance
+NSAppearance -bestMatchFromAppearancesWithNames:
+NSColor +controlAccentColor
+NSColor -colorUsingColorSpace:
+NSColor -redComponent
+NSColor -greenComponent
+NSColor -blueComponent
+NSColor -alphaComponent
+NSColorSpace +sRGBColorSpace
+
+# process, workspace
+NSRunningApplication +currentApplication
+NSRunningApplication +runningApplicationsWithBundleIdentifier:
+NSRunningApplication -processIdentifier
+NSRunningApplication -activateWithOptions:
+NSRunningApplication -bundleURL
+NSWorkspace +sharedWorkspace
+NSWorkspace -openURL:
+NSWorkspace -activateFileViewerSelectingURLs:
+NSWorkspace -openURLs:withApplicationAtURL:configuration:completionHandler:
+NSWorkspaceOpenConfiguration +configuration
