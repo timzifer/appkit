@@ -1,0 +1,7 @@
+# ServiceManagement messages of package login; see internal/sym/symbols.txt.
+# Regenerate after editing: go generate ./login
+
+SMAppService +mainAppService
+SMAppService -registerAndReturnError:
+SMAppService -unregisterAndReturnError:
+SMAppService -status

@@ -15,6 +15,7 @@ NSObject -autorelease
 NSObject +respondsToSelector:
 NSObject +instancesRespondToSelector:
 NSObject -conformsToProtocol:
+NSObject -isKindOfClass:
 NSObject -performSelectorOnMainThread:withObject:waitUntilDone:modes:
 
 NSAutoreleasePool -drain
@@ -30,6 +31,9 @@ NSMutableArray -addObject:
 NSDictionary -objectForKey:
 NSNumber -unsignedIntValue
 NSDate +distantPast
+NSError -localizedDescription
+NSError -domain
+NSError -code
 
 NSURL +URLWithString:
 NSURL +fileURLWithPath:

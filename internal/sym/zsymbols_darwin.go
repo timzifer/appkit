@@ -22,6 +22,7 @@ var (
 	ClsNSDictionary                    objc.Class
 	ClsNSDistributedNotificationCenter objc.Class
 	ClsNSDockTile                      objc.Class
+	ClsNSError                         objc.Class
 	ClsNSEvent                         objc.Class
 	ClsNSImage                         objc.Class
 	ClsNSMenu                          objc.Class
@@ -62,6 +63,7 @@ var (
 	SelBundlePath                                                                           objc.SEL // bundlePath
 	SelBundleURL                                                                            objc.SEL // bundleURL
 	SelCancelUserAttentionRequest                                                           objc.SEL // cancelUserAttentionRequest:
+	SelCode                                                                                 objc.SEL // code
 	SelColorUsingColorSpace                                                                 objc.SEL // colorUsingColorSpace:
 	SelConfiguration                                                                        objc.SEL // configuration
 	SelConformsToProtocol                                                                   objc.SEL // conformsToProtocol:
@@ -77,6 +79,7 @@ var (
 	SelDisplay                                                                              objc.SEL // display
 	SelDistantPast                                                                          objc.SEL // distantPast
 	SelDockTile                                                                             objc.SEL // dockTile
+	SelDomain                                                                               objc.SEL // domain
 	SelDrain                                                                                objc.SEL // drain
 	SelEffectiveAppearance                                                                  objc.SEL // effectiveAppearance
 	SelEndActivity                                                                          objc.SEL // endActivity:
@@ -94,8 +97,10 @@ var (
 	SelInitWithTitle                                                                        objc.SEL // initWithTitle:
 	SelInitWithTitleActionKeyEquivalent                                                     objc.SEL // initWithTitle:action:keyEquivalent:
 	SelInstancesRespondToSelector                                                           objc.SEL // instancesRespondToSelector:
+	SelIsKindOfClass                                                                        objc.SEL // isKindOfClass:
 	SelIsRunning                                                                            objc.SEL // isRunning
 	SelItemAtIndex                                                                          objc.SEL // itemAtIndex:
+	SelLocalizedDescription                                                                 objc.SEL // localizedDescription
 	SelLocalizedName                                                                        objc.SEL // localizedName
 	SelMainBundle                                                                           objc.SEL // mainBundle
 	SelMainMenu                                                                             objc.SEL // mainMenu
@@ -182,6 +187,7 @@ var symbols = objc.Table{
 		{Name: "NSDictionary", Ptr: &ClsNSDictionary},
 		{Name: "NSDistributedNotificationCenter", Ptr: &ClsNSDistributedNotificationCenter},
 		{Name: "NSDockTile", Ptr: &ClsNSDockTile},
+		{Name: "NSError", Ptr: &ClsNSError},
 		{Name: "NSEvent", Ptr: &ClsNSEvent},
 		{Name: "NSImage", Ptr: &ClsNSImage},
 		{Name: "NSMenu", Ptr: &ClsNSMenu},
@@ -220,6 +226,7 @@ var symbols = objc.Table{
 		{Name: "bundlePath", Ptr: &SelBundlePath},
 		{Name: "bundleURL", Ptr: &SelBundleURL},
 		{Name: "cancelUserAttentionRequest:", Ptr: &SelCancelUserAttentionRequest},
+		{Name: "code", Ptr: &SelCode},
 		{Name: "colorUsingColorSpace:", Ptr: &SelColorUsingColorSpace},
 		{Name: "configuration", Ptr: &SelConfiguration},
 		{Name: "conformsToProtocol:", Ptr: &SelConformsToProtocol},
@@ -235,6 +242,7 @@ var symbols = objc.Table{
 		{Name: "display", Ptr: &SelDisplay},
 		{Name: "distantPast", Ptr: &SelDistantPast},
 		{Name: "dockTile", Ptr: &SelDockTile},
+		{Name: "domain", Ptr: &SelDomain},
 		{Name: "drain", Ptr: &SelDrain},
 		{Name: "effectiveAppearance", Ptr: &SelEffectiveAppearance},
 		{Name: "endActivity:", Ptr: &SelEndActivity},
@@ -252,8 +260,10 @@ var symbols = objc.Table{
 		{Name: "initWithTitle:", Ptr: &SelInitWithTitle},
 		{Name: "initWithTitle:action:keyEquivalent:", Ptr: &SelInitWithTitleActionKeyEquivalent},
 		{Name: "instancesRespondToSelector:", Ptr: &SelInstancesRespondToSelector},
+		{Name: "isKindOfClass:", Ptr: &SelIsKindOfClass},
 		{Name: "isRunning", Ptr: &SelIsRunning},
 		{Name: "itemAtIndex:", Ptr: &SelItemAtIndex},
+		{Name: "localizedDescription", Ptr: &SelLocalizedDescription},
 		{Name: "localizedName", Ptr: &SelLocalizedName},
 		{Name: "mainBundle", Ptr: &SelMainBundle},
 		{Name: "mainMenu", Ptr: &SelMainMenu},
@@ -331,6 +341,7 @@ var symbols = objc.Table{
 		{Class: &ClsNSObject, Sel: &SelRespondsToSelector, Static: true, Spell: "+[NSObject respondsToSelector:]"},
 		{Class: &ClsNSObject, Sel: &SelInstancesRespondToSelector, Static: true, Spell: "+[NSObject instancesRespondToSelector:]"},
 		{Class: &ClsNSObject, Sel: &SelConformsToProtocol, Static: false, Spell: "-[NSObject conformsToProtocol:]"},
+		{Class: &ClsNSObject, Sel: &SelIsKindOfClass, Static: false, Spell: "-[NSObject isKindOfClass:]"},
 		{Class: &ClsNSObject, Sel: &SelPerformSelectorOnMainThreadWithObjectWaitUntilDoneModes, Static: false, Spell: "-[NSObject performSelectorOnMainThread:withObject:waitUntilDone:modes:]"},
 		{Class: &ClsNSAutoreleasePool, Sel: &SelDrain, Static: false, Spell: "-[NSAutoreleasePool drain]"},
 		{Class: &ClsNSString, Sel: &SelStringWithUTF8String, Static: true, Spell: "+[NSString stringWithUTF8String:]"},
@@ -344,6 +355,9 @@ var symbols = objc.Table{
 		{Class: &ClsNSDictionary, Sel: &SelObjectForKey, Static: false, Spell: "-[NSDictionary objectForKey:]"},
 		{Class: &ClsNSNumber, Sel: &SelUnsignedIntValue, Static: false, Spell: "-[NSNumber unsignedIntValue]"},
 		{Class: &ClsNSDate, Sel: &SelDistantPast, Static: true, Spell: "+[NSDate distantPast]"},
+		{Class: &ClsNSError, Sel: &SelLocalizedDescription, Static: false, Spell: "-[NSError localizedDescription]"},
+		{Class: &ClsNSError, Sel: &SelDomain, Static: false, Spell: "-[NSError domain]"},
+		{Class: &ClsNSError, Sel: &SelCode, Static: false, Spell: "-[NSError code]"},
 		{Class: &ClsNSURL, Sel: &SelURLWithString, Static: true, Spell: "+[NSURL URLWithString:]"},
 		{Class: &ClsNSURL, Sel: &SelFileURLWithPath, Static: true, Spell: "+[NSURL fileURLWithPath:]"},
 		{Class: &ClsNSURL, Sel: &SelAbsoluteString, Static: false, Spell: "-[NSURL absoluteString]"},
