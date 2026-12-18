@@ -25,7 +25,7 @@ func init() { runtime.LockOSThread() }
 
 var (
 	// What TestMain found on the main thread before the tests ran.
-	foreignClaimErr error
+	foreignClaimErr      error
 	eventsServeMainQueue bool
 )
 

@@ -1,0 +1,129 @@
+# appkit
+
+appkit manages `NSApp`, the main thread, the main run loop and a few
+application-wide services for Go programs on macOS. It is **not** a set of
+AppKit bindings: windows, dialogs, the clipboard and the like stay with
+whatever toolkit hosts them (for full bindings see
+[macdriver](https://github.com/progrium/macdriver)).
+
+It exists because a process has one `NSApp`, one main thread and one main
+run loop, and several libraries want them at the same time: a tray icon
+([systray](https://github.com/timzifer/systray)), session events
+(wakesleep), an embedded browser (gomium). appkit is the one place that
+creates `NSApp` and decides who drives the loop, so they no longer have to
+agree by convention.
+
+- macOS only: every package is `//go:build darwin`.
+- `CGO_ENABLED=0`: everything goes through [purego](https://github.com/ebitengine/purego).
+- No `init()` that locks threads or touches AppKit.
+
+> **Status: pre-release.** The API may change until v1.
+
+## One loop
+
+```go
+func init() { runtime.LockOSThread() } // Run needs the main thread
+
+func main() {
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+    defer stop()
+    err := mainthread.Run(ctx, func(ctx context.Context) error {
+        // Your program. Tray, browser, observers ...
+        <-ctx.Done() // Ctrl-C, or Cmd-Q / Quit in the Dock / logout
+        return cleanup()
+    })
+    ...
+}
+```
+
+Exactly one party drives the main run loop, and the loop leaves `None` only
+once:
+
+| State | Who drives it | How it starts |
+|---|---|---|
+| `Owned` | `mainthread.Run`: `[NSApp run]` | `Run(ctx, fn)` |
+| `Hosted` | a host toolkit's `[NSApp run]` (Fyne, Wails, a Cocoa app) | observed, not claimed |
+| `External` | the host's own loop, calling `mainthread.Drain` | `ExternalPump()` |
+
+A second `Run` or `ExternalPump` fails with `ErrLoopOwned` naming the owner,
+also when the first claim came from another copy of the library (a `/v2`, a
+fork): the claim is recorded on `NSApp` itself, not only in Go. Work reaches
+the main thread the same way in every state, through the main dispatch queue:
+`Do`, `DoTimeout`, `Async`, `After`.
+
+**Quitting.** Cmd-Q, Quit in the Dock and the quit Apple Event at logout end
+`Run`'s context with cause `mainthread.ErrTerminated`; the quit waits
+(`NSTerminateLater`) until `fn` has returned, then AppKit ends the process
+(status 0, or 1 if `fn` returned an error). Clean up inside `fn`.
+
+## One NSApp
+
+```go
+// Before anything creates NSApp (gomium, for CEF):
+app.Require(app.Protocol("CefAppProtocol", ...))
+app.Install(app.Options{Policy: app.PolicyAccessory})
+```
+
+`app.Install` is the only call to `sharedApplication` in the process. It
+creates `NSApp` from a subclass registered at run time that adopts what
+consumers required (the subclass keeps the "inside `sendEvent:`" flag
+`CefAppProtocol` asks about), and sets the library's application delegate.
+If a host created `NSApp` already, it is checked, never replaced; if the
+host has its own delegate, features that need the delegate report
+`ErrForeignDelegate` and opened URLs fall back to Apple Event handlers.
+
+## Packages
+
+| Package | What |
+|---|---|
+| [`mainthread`](mainthread) | `Run`, `ExternalPump`/`Drain`, `Mode`, `Do`/`DoTimeout`/`Async`/`After`, `IsMainThread` |
+| [`app`](app) | `Install`, `Require`, `OnSendEvent`, `FinishLaunching`, `Activate`, activation policy and `ShowInDock`, main menu (`SetMainMenu`, `InstallDefaultMenu`), `SetDockMenu`, `OnOpen` (with cold-start buffer), `OnReopen`, `Dock()` badge, icon and attention |
+| [`menu`](menu) | a tree of `menu.Item` values → `NSMenu`; clicks run off the main thread |
+| [`image`](image) | PNG or `image.Image` → `NSImage`, template flag, size in points |
+| [`screen`](screen) | screens, frames, scale, top-left coordinates, mouse position, change events |
+| [`appearance`](appearance) | light/dark, accent color, change events |
+| [`bundle`](bundle) | `IsBundled`, identifier, resource and framework paths, Info.plist values |
+| [`process`](process) | `PreventAppNap`, `OtherInstance` (activate it, hand it URLs) |
+| [`login`](login) | start at login (`SMAppService`, macOS 13+) |
+| [`workspace`](workspace) | open URLs and files, reveal in Finder |
+| [`objc`](objc) | binding tables, strings, blocks, pools, classes and protocols at run time, associated objects |
+| [`cmd/objcgen`](cmd/objcgen) | `symbols.txt` → typed `Cls*`/`Sel*` variables plus a table verified at start-up |
+
+Click and change callbacks (`menu`, `app.OnOpen`, `screen.OnChange`, ...) run
+on a goroutine of the library's, one at a time, never on the main thread.
+
+## Binding tables for your own messages
+
+Consumers list the messages they send in a `symbols.txt` and generate a
+verified table:
+
+```
+# symbols.txt: <Class> <+|-><selector>
+NSStatusBar +systemStatusBar
+NSStatusItem -button
+```
+
+```go
+//go:generate go run github.com/timzifer/appkit/cmd/objcgen@v0.1.0
+
+err := symbols.Resolve("mylib", "/System/Library/Frameworks/AppKit.framework/AppKit")
+objc.ID(ClsNSStatusBar).Send(SelSystemStatusBar)
+```
+
+A selector that is not listed has no `Sel*` variable and does not compile; a
+selector the system does not answer is reported by `Resolve` instead of
+crashing later.
+
+## Trying it
+
+```sh
+go test ./...                              # needs a Mac with a logged-in session
+CGO_ENABLED=0 go run ./examples/demo       # Dock app with menus, badge, quit handling
+./examples/demo/mkbundle.sh && open "appkitdemo://hello"   # cold start by URL
+```
+
+Design notes and measurements: [docs/design.md](docs/design.md).
+
+## License
+
+BSD 3-Clause, see [LICENSE](LICENSE).

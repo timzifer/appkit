@@ -38,7 +38,7 @@ func logf(format string, args ...any) {
 	log.Print(line)
 	if path := os.Getenv("APPKIT_DEMO_LOG"); path != "" {
 		if f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-			fmt.Fprintln(f, line)
+			_, _ = fmt.Fprintln(f, line)
 			_ = f.Close()
 		}
 	}
