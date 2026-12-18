@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# GitHub-hosted macOS runners: every package is darwin-only, and the tests need a Mac with a window server (NSApp,
+# [NSApp run], menus, the Dock). Hosted runners are free for public repositories.
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: go mod tidy is clean
+        run: go mod tidy -diff
+      - name: generated files are up to date
+        run: go generate ./... && git diff --exit-code
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+        env:
+          CGO_ENABLED: "1" # the race detector needs cgo; the library itself does not
+      - name: vet and build every target without cgo
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          for target in darwin/arm64 darwin/amd64 linux/amd64 windows/amd64; do
+            echo "::group::$target"
+            GOOS=${target%/*} GOARCH=${target#*/} go vet ./...
+            GOOS=${target%/*} GOARCH=${target#*/} go build ./...
+            echo "::endgroup::"
+          done
+      - name: demo bundle builds
+        run: ./examples/demo/mkbundle.sh
+
+  lint:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15
+
+  vulncheck:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
