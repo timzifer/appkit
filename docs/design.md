@@ -76,11 +76,11 @@ open, and what was measured on the way (macOS 27, Apple silicon).
 
 | Criterion | State |
 |---|---|
-| gomium window, systray icon and wakesleep observer in one process, any order | open: needs systray and gomium switched over |
+| gomium window, systray icon and argos observer in one process, any order | open: needs systray and gomium switched over |
 | second `Run`/`ExternalPump` → `ErrLoopOwned`, also from a second copy | done: `mainthread` tests; the second copy is simulated by its marker on `NSApp` |
 | Cmd-Q, Dock Quit, logout end `ctx`; the process ends only after `fn` | done for `terminate:` and the quit Apple Event (`app` subprocess test, demo bundle with `osascript ... to quit`); logout itself not tested |
 | cold start by file or `myapp://` link reaches `OnOpen` registered after `Install` | done for URLs with the demo bundle; files go through the same delegate method |
-| `CGO_ENABLED=0 GOOS=darwin go build` | done for appkit (arm64, amd64); systray and wakesleep follow |
+| `CGO_ENABLED=0 GOOS=darwin go build` | done for appkit and argos (arm64, amd64); systray follows |
 
 ## Testing
 
