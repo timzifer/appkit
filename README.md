@@ -1,3 +1,4 @@
+| [`session`](session) | screen locked/unlocked, screensaver, sleep and wake, user switching |
 # appkit
 
 appkit manages `NSApp`, the main thread, the main run loop and a few

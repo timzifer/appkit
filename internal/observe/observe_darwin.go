@@ -66,7 +66,16 @@ type Center int
 const (
 	Local       Center = iota // NSNotificationCenter defaultCenter
 	Distributed               // NSDistributedNotificationCenter defaultCenter
+	// DistributedImmediate is Distributed with delivery while the application
+	// is inactive too (NSNotificationSuspensionBehaviorDeliverImmediately):
+	// AppKit holds distributed notifications back from an inactive
+	// application, which an accessory or background app nearly always is.
+	DistributedImmediate
+	Workspace // NSWorkspace's notificationCenter (sleep, wake, session)
 )
+
+// deliverImmediately is NSNotificationSuspensionBehaviorDeliverImmediately.
+const deliverImmediately = 4
 
 // Add subscribes fn to the notification name (a nil object filter). fn runs
 // on the thread that posts, which for AppKit's notifications and for
@@ -79,8 +88,10 @@ func Add(c Center, name string, fn func(note objc.ID)) (remove func(), err error
 	}
 	var center objc.ID
 	switch c {
-	case Distributed:
+	case Distributed, DistributedImmediate:
 		center = objc.ID(sym.ClsNSDistributedNotificationCenter).Send(sym.SelDefaultCenter)
+	case Workspace:
+		center = objc.ID(sym.ClsNSWorkspace).Send(sym.SelSharedWorkspace).Send(sym.SelNotificationCenter)
 	default:
 		center = objc.ID(sym.ClsNSNotificationCenter).Send(sym.SelDefaultCenter)
 	}
@@ -90,7 +101,11 @@ func Add(c Center, name string, fn func(note objc.ID)) (remove func(), err error
 		mu.Lock()
 		observers[obs] = fn
 		mu.Unlock()
-		center.Send(sym.SelAddObserverSelectorNameObject, obs, selNotify, akobjc.NSString(name), objc.ID(0))
+		if c == DistributedImmediate {
+			center.Send(sym.SelAddObserverSelectorNameObjectSuspensionBehavior, obs, selNotify, akobjc.NSString(name), objc.ID(0), uint(deliverImmediately))
+		} else {
+			center.Send(sym.SelAddObserverSelectorNameObject, obs, selNotify, akobjc.NSString(name), objc.ID(0))
+		}
 	})
 	var once sync.Once
 	return func() {

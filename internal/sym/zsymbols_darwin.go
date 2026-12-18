@@ -51,6 +51,7 @@ var (
 	SelAddItem                                                                              objc.SEL // addItem:
 	SelAddObject                                                                            objc.SEL // addObject:
 	SelAddObserverSelectorNameObject                                                        objc.SEL // addObserver:selector:name:object:
+	SelAddObserverSelectorNameObjectSuspensionBehavior                                      objc.SEL // addObserver:selector:name:object:suspensionBehavior:
 	SelAlloc                                                                                objc.SEL // alloc
 	SelAlphaComponent                                                                       objc.SEL // alphaComponent
 	SelArray                                                                                objc.SEL // array
@@ -106,6 +107,7 @@ var (
 	SelMainMenu                                                                             objc.SEL // mainMenu
 	SelMouseLocation                                                                        objc.SEL // mouseLocation
 	SelNextEventMatchingMaskUntilDateInModeDequeue                                          objc.SEL // nextEventMatchingMask:untilDate:inMode:dequeue:
+	SelNotificationCenter                                                                   objc.SEL // notificationCenter
 	SelNumberOfItems                                                                        objc.SEL // numberOfItems
 	SelObjectAtIndex                                                                        objc.SEL // objectAtIndex:
 	SelObjectForInfoDictionaryKey                                                           objc.SEL // objectForInfoDictionaryKey:
@@ -117,6 +119,8 @@ var (
 	SelPerformActionForItemAtIndex                                                          objc.SEL // performActionForItemAtIndex:
 	SelPerformSelectorOnMainThreadWithObjectWaitUntilDoneModes                              objc.SEL // performSelectorOnMainThread:withObject:waitUntilDone:modes:
 	SelPostEventAtStart                                                                     objc.SEL // postEvent:atStart:
+	SelPostNotificationNameObject                                                           objc.SEL // postNotificationName:object:
+	SelPostNotificationNameObjectUserInfoDeliverImmediately                                 objc.SEL // postNotificationName:object:userInfo:deliverImmediately:
 	SelPrivateFrameworksPath                                                                objc.SEL // privateFrameworksPath
 	SelProcessIdentifier                                                                    objc.SEL // processIdentifier
 	SelProcessInfo                                                                          objc.SEL // processInfo
@@ -214,6 +218,7 @@ var symbols = objc.Table{
 		{Name: "addItem:", Ptr: &SelAddItem},
 		{Name: "addObject:", Ptr: &SelAddObject},
 		{Name: "addObserver:selector:name:object:", Ptr: &SelAddObserverSelectorNameObject},
+		{Name: "addObserver:selector:name:object:suspensionBehavior:", Ptr: &SelAddObserverSelectorNameObjectSuspensionBehavior},
 		{Name: "alloc", Ptr: &SelAlloc},
 		{Name: "alphaComponent", Ptr: &SelAlphaComponent},
 		{Name: "array", Ptr: &SelArray},
@@ -269,6 +274,7 @@ var symbols = objc.Table{
 		{Name: "mainMenu", Ptr: &SelMainMenu},
 		{Name: "mouseLocation", Ptr: &SelMouseLocation},
 		{Name: "nextEventMatchingMask:untilDate:inMode:dequeue:", Ptr: &SelNextEventMatchingMaskUntilDateInModeDequeue},
+		{Name: "notificationCenter", Ptr: &SelNotificationCenter},
 		{Name: "numberOfItems", Ptr: &SelNumberOfItems},
 		{Name: "objectAtIndex:", Ptr: &SelObjectAtIndex},
 		{Name: "objectForInfoDictionaryKey:", Ptr: &SelObjectForInfoDictionaryKey},
@@ -280,6 +286,8 @@ var symbols = objc.Table{
 		{Name: "performActionForItemAtIndex:", Ptr: &SelPerformActionForItemAtIndex},
 		{Name: "performSelectorOnMainThread:withObject:waitUntilDone:modes:", Ptr: &SelPerformSelectorOnMainThreadWithObjectWaitUntilDoneModes},
 		{Name: "postEvent:atStart:", Ptr: &SelPostEventAtStart},
+		{Name: "postNotificationName:object:", Ptr: &SelPostNotificationNameObject},
+		{Name: "postNotificationName:object:userInfo:deliverImmediately:", Ptr: &SelPostNotificationNameObjectUserInfoDeliverImmediately},
 		{Name: "privateFrameworksPath", Ptr: &SelPrivateFrameworksPath},
 		{Name: "processIdentifier", Ptr: &SelProcessIdentifier},
 		{Name: "processInfo", Ptr: &SelProcessInfo},
@@ -365,6 +373,9 @@ var symbols = objc.Table{
 		{Class: &ClsNSNotificationCenter, Sel: &SelAddObserverSelectorNameObject, Static: false, Spell: "-[NSNotificationCenter addObserver:selector:name:object:]"},
 		{Class: &ClsNSNotificationCenter, Sel: &SelRemoveObserver, Static: false, Spell: "-[NSNotificationCenter removeObserver:]"},
 		{Class: &ClsNSDistributedNotificationCenter, Sel: &SelDefaultCenter, Static: true, Spell: "+[NSDistributedNotificationCenter defaultCenter]"},
+		{Class: &ClsNSDistributedNotificationCenter, Sel: &SelAddObserverSelectorNameObjectSuspensionBehavior, Static: false, Spell: "-[NSDistributedNotificationCenter addObserver:selector:name:object:suspensionBehavior:]"},
+		{Class: &ClsNSDistributedNotificationCenter, Sel: &SelPostNotificationNameObjectUserInfoDeliverImmediately, Static: false, Spell: "-[NSDistributedNotificationCenter postNotificationName:object:userInfo:deliverImmediately:]"},
+		{Class: &ClsNSNotificationCenter, Sel: &SelPostNotificationNameObject, Static: false, Spell: "-[NSNotificationCenter postNotificationName:object:]"},
 		{Class: &ClsNSUserDefaults, Sel: &SelStandardUserDefaults, Static: true, Spell: "+[NSUserDefaults standardUserDefaults]"},
 		{Class: &ClsNSUserDefaults, Sel: &SelStringForKey, Static: false, Spell: "-[NSUserDefaults stringForKey:]"},
 		{Class: &ClsNSProcessInfo, Sel: &SelProcessInfo, Static: true, Spell: "+[NSProcessInfo processInfo]"},
@@ -457,6 +468,7 @@ var symbols = objc.Table{
 		{Class: &ClsNSRunningApplication, Sel: &SelActivateWithOptions, Static: false, Spell: "-[NSRunningApplication activateWithOptions:]"},
 		{Class: &ClsNSRunningApplication, Sel: &SelBundleURL, Static: false, Spell: "-[NSRunningApplication bundleURL]"},
 		{Class: &ClsNSWorkspace, Sel: &SelSharedWorkspace, Static: true, Spell: "+[NSWorkspace sharedWorkspace]"},
+		{Class: &ClsNSWorkspace, Sel: &SelNotificationCenter, Static: false, Spell: "-[NSWorkspace notificationCenter]"},
 		{Class: &ClsNSWorkspace, Sel: &SelOpenURL, Static: false, Spell: "-[NSWorkspace openURL:]"},
 		{Class: &ClsNSWorkspace, Sel: &SelActivateFileViewerSelectingURLs, Static: false, Spell: "-[NSWorkspace activateFileViewerSelectingURLs:]"},
 		{Class: &ClsNSWorkspace, Sel: &SelOpenURLsWithApplicationAtURLConfigurationCompletionHandler, Static: false, Spell: "-[NSWorkspace openURLs:withApplicationAtURL:configuration:completionHandler:]"},

@@ -43,6 +43,9 @@ NSNotificationCenter +defaultCenter
 NSNotificationCenter -addObserver:selector:name:object:
 NSNotificationCenter -removeObserver:
 NSDistributedNotificationCenter +defaultCenter
+NSDistributedNotificationCenter -addObserver:selector:name:object:suspensionBehavior:
+NSDistributedNotificationCenter -postNotificationName:object:userInfo:deliverImmediately:
+NSNotificationCenter -postNotificationName:object:
 NSUserDefaults +standardUserDefaults
 NSUserDefaults -stringForKey:
 
@@ -152,6 +155,7 @@ NSRunningApplication -processIdentifier
 NSRunningApplication -activateWithOptions:
 NSRunningApplication -bundleURL
 NSWorkspace +sharedWorkspace
+NSWorkspace -notificationCenter
 NSWorkspace -openURL:
 NSWorkspace -activateFileViewerSelectingURLs:
 NSWorkspace -openURLs:withApplicationAtURL:configuration:completionHandler:
