@@ -49,6 +49,21 @@ open, and what was measured on the way (macOS 27, Apple silicon).
    after AppKit's own and before the launch's events are dispatched.
    *Cold start under a foreign host not yet measured.*
 
+8. **Secure Enclave without blocks.** `secureenclave.Open` does not call
+   `evaluatePolicy:localizedReason:reply:`. It puts an `LAContext` with
+   `localizedReason` into the attributes of `SecKeyCreateWithData`
+   (`kSecUseAuthenticationContext`); `SecKeyCreateDecryptedData` then shows
+   the system dialog and blocks until the person decides. No callback slot,
+   no main queue; a cancelled `ctx` sends `invalidate` to the context, which
+   ends the pending call with `LAErrorAppCancel`. The wrapped key is the
+   `toid` attribute of the key (as in timzifer/yardpass's spike), not
+   `SecKeyCopyExternalRepresentation`. The access control of a key is read
+   from the description of its `SecAccessControl` (there is no public
+   accessor): operations and constraints sorted, the finger hashes of
+   `pbioc`/`pbioh` dropped, then compared with the description of a new
+   one with the same flags. On top, the key must refuse to decrypt with an
+   `LAContext` whose `interactionNotAllowed` is set.
+
 ## Lessons from testing
 
 - **AppKit isa-swizzles `NSApp` for KVO.** `object_getClass(NSApp)` is

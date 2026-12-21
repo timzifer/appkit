@@ -85,6 +85,7 @@ host has its own delegate, features that need the delegate report
 | [`bundle`](bundle) | `IsBundled`, identifier, resource and framework paths, Info.plist values |
 | [`process`](process) | `PreventAppNap`, `OtherInstance` (activate it, hand it URLs) |
 | [`login`](login) | start at login, and launch agents, login items and daemons inside the bundle (`SMAppService`, macOS 13+) |
+| [`secureenclave`](secureenclave) | keep a small secret behind Touch ID or the Apple Watch with a Secure Enclave key (`Available`, `Seal`, `Open`); no entitlement, no developer account |
 | [`workspace`](workspace) | open URLs and files, reveal in Finder |
 | [`objc`](objc) | binding tables, strings, blocks, pools, classes and protocols at run time, associated objects |
 | [`cmd/objcgen`](cmd/objcgen) | `symbols.txt` → typed `Cls*`/`Sel*` variables plus a table verified at start-up |
