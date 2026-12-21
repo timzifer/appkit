@@ -78,6 +78,33 @@ open, and what was measured on the way (macOS 27, Apple silicon).
    `kSecValueData` returns `errSecSuccess` but keeps the old data, so `Set`
    deletes and adds the item for an empty secret.
 
+10. **Peers by audit token.** `peer` reads `LOCAL_PEERTOKEN` with
+    `getsockopt` from libSystem (purego, no cgo), after `getsockname` has
+    shown an `AF_UNIX` socket: `SOL_LOCAL` is 0, which on other sockets is
+    `IPPROTO_IP`, where option 6 means something else. The token's eight
+    words are decoded in libbsm's order (auid, euid, egid, ruid, rgid, pid,
+    asid, pid version). `Running` compares the PID version with
+    `proc_pidinfo(PROC_PIDUNIQIDENTIFIERINFO)`, whose
+    `proc_uniqidentifierinfo` (56 bytes, `p_idversion` at offset 32) is not
+    in the public SDK; a different size is reported as `ErrUnsupported`.
+    It answers for processes of other users (launchd) and needs no
+    `task_name_for_pid`, which fails for them. purego reports errno as a
+    64-bit load of the 32-bit `errno`; only the low half counts.
+
+11. **Code signatures by audit token.** `codesign` looks the guest up with
+    `SecCodeCopyGuestWithAttributes` and `kSecGuestAttributeAudit`, so the
+    answer is for the execution the token names; a process that exited
+    gives OSStatus 100003 (UNIX `ESRCH`), one that exec'd
+    `errSecCSNoSuchCode`, both `ErrNoProcess`. Validity is
+    `SecCodeCheckValidity` without a requirement; the kind comes from
+    requirements evaluated against the chain (`anchor apple` plus
+    `kSecCodeInfoPlatformIdentifier` for system binaries, the Mac App Store
+    leaf marker `1.2.840.113635.100.6.1.9`, Apple's Developer ID
+    requirement, `anchor apple generic`), never from certificate names,
+    which only feed the description. Measured: 1-2 ms for the lookup, 2-6
+    ms for the first validity check (Chrome), well under 1 ms for each
+    requirement after it.
+
 ## Lessons from testing
 
 - **AppKit isa-swizzles `NSApp` for KVO.** `object_getClass(NSApp)` is
