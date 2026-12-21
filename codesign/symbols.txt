@@ -1,0 +1,13 @@
+# Objective-C messages of package codesign; see internal/sym/symbols.txt.
+# Regenerate after editing: go generate ./codesign
+
+NSMutableDictionary +dictionary
+NSMutableDictionary -setObject:forKey:
+NSDictionary -objectForKey:
+NSNumber +numberWithInt:
+NSNumber -unsignedIntValue
+NSArray -count
+NSArray -objectAtIndex:
+NSURL -path
+NSData -bytes
+NSData -length
