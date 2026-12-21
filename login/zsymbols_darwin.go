@@ -13,10 +13,15 @@ var (
 
 // Selectors, registered by Bind.
 var (
-	SelMainAppService           objc.SEL // mainAppService
-	SelRegisterAndReturnError   objc.SEL // registerAndReturnError:
-	SelStatus                   objc.SEL // status
-	SelUnregisterAndReturnError objc.SEL // unregisterAndReturnError:
+	SelAgentServiceWithPlistName      objc.SEL // agentServiceWithPlistName:
+	SelDaemonServiceWithPlistName     objc.SEL // daemonServiceWithPlistName:
+	SelLoginItemServiceWithIdentifier objc.SEL // loginItemServiceWithIdentifier:
+	SelMainAppService                 objc.SEL // mainAppService
+	SelOpenSystemSettingsLoginItems   objc.SEL // openSystemSettingsLoginItems
+	SelRegisterAndReturnError         objc.SEL // registerAndReturnError:
+	SelStatus                         objc.SEL // status
+	SelStatusForLegacyURL             objc.SEL // statusForLegacyURL:
+	SelUnregisterAndReturnError       objc.SEL // unregisterAndReturnError:
 )
 
 // symbols is symbols.txt as an objc.Table.
@@ -25,9 +30,14 @@ var symbols = objc.Table{
 		{Name: "SMAppService", Ptr: &ClsSMAppService},
 	},
 	Selectors: []objc.SelectorSlot{
+		{Name: "agentServiceWithPlistName:", Ptr: &SelAgentServiceWithPlistName},
+		{Name: "daemonServiceWithPlistName:", Ptr: &SelDaemonServiceWithPlistName},
+		{Name: "loginItemServiceWithIdentifier:", Ptr: &SelLoginItemServiceWithIdentifier},
 		{Name: "mainAppService", Ptr: &SelMainAppService},
+		{Name: "openSystemSettingsLoginItems", Ptr: &SelOpenSystemSettingsLoginItems},
 		{Name: "registerAndReturnError:", Ptr: &SelRegisterAndReturnError},
 		{Name: "status", Ptr: &SelStatus},
+		{Name: "statusForLegacyURL:", Ptr: &SelStatusForLegacyURL},
 		{Name: "unregisterAndReturnError:", Ptr: &SelUnregisterAndReturnError},
 	},
 	Checks: []objc.Check{
@@ -35,5 +45,10 @@ var symbols = objc.Table{
 		{Class: &ClsSMAppService, Sel: &SelRegisterAndReturnError, Static: false, Spell: "-[SMAppService registerAndReturnError:]"},
 		{Class: &ClsSMAppService, Sel: &SelUnregisterAndReturnError, Static: false, Spell: "-[SMAppService unregisterAndReturnError:]"},
 		{Class: &ClsSMAppService, Sel: &SelStatus, Static: false, Spell: "-[SMAppService status]"},
+		{Class: &ClsSMAppService, Sel: &SelAgentServiceWithPlistName, Static: true, Spell: "+[SMAppService agentServiceWithPlistName:]"},
+		{Class: &ClsSMAppService, Sel: &SelLoginItemServiceWithIdentifier, Static: true, Spell: "+[SMAppService loginItemServiceWithIdentifier:]"},
+		{Class: &ClsSMAppService, Sel: &SelDaemonServiceWithPlistName, Static: true, Spell: "+[SMAppService daemonServiceWithPlistName:]"},
+		{Class: &ClsSMAppService, Sel: &SelStatusForLegacyURL, Static: true, Spell: "+[SMAppService statusForLegacyURL:]"},
+		{Class: &ClsSMAppService, Sel: &SelOpenSystemSettingsLoginItems, Static: true, Spell: "+[SMAppService openSystemSettingsLoginItems]"},
 	},
 }
