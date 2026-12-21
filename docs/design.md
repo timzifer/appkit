@@ -64,6 +64,20 @@ open, and what was measured on the way (macOS 27, Apple silicon).
    one with the same flags. On top, the key must refuse to decrypt with an
    `LAContext` whose `interactionNotAllowed` is set.
 
+9. **Keychain: login keychain, Objective-C dictionaries.** `keychain` uses
+   `SecItemAdd`/`SecItemCopyMatching`/`SecItemUpdate`/`SecItemDelete` on
+   generic passwords without `kSecUseDataProtectionKeychain`: the data
+   protection keychain needs a keychain access group and so a team ID. The
+   login keychain's default access list trusts the creating program's code
+   signature, which is enough for items the same program reads back; an ad
+   hoc signature changes with every build, so a rebuilt program asks once
+   more. Queries are `NSMutableDictionary` values (toll-free bridged to
+   `CFDictionary`) from the package's `symbols.txt`, as in `secureenclave`;
+   the C functions and `kSec*` constants are resolved by hand, and the
+   package does not load AppKit. Measured: `SecItemUpdate` with empty
+   `kSecValueData` returns `errSecSuccess` but keeps the old data, so `Set`
+   deletes and adds the item for an empty secret.
+
 ## Lessons from testing
 
 - **AppKit isa-swizzles `NSApp` for KVO.** `object_getClass(NSApp)` is
