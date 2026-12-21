@@ -228,3 +228,10 @@ func TestQuitEndsContextAndWaitsForFn(t *testing.T) {
 		}
 	}
 }
+
+func TestCurrentIsInstalledApp(t *testing.T) {
+	a := nsApp(t)
+	if got := Current(); got != a {
+		t.Fatalf("Current = %#x, want NSApp %#x", got, a)
+	}
+}

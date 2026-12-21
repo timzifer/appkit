@@ -86,6 +86,12 @@ func Require(rs ...Requirement) error { return nsapp.Require(rs...) }
 // running main loop.
 func Install(opts Options) (objc.ID, error) { return nsapp.Install(opts) }
 
+// Current returns NSApp without creating it: 0 until Install (or a host)
+// called sharedApplication. Libraries that send messages to NSApp, such as
+// currentEvent from a click handler, use it instead of sharedApplication,
+// which would fix NSApp's class before Install could choose it.
+func Current() objc.ID { return nsapp.Current() }
+
 // OnSendEvent adds a hook that runs on the main thread, synchronously,
 // before NSApp dispatches each event. Keep it short. Only works when NSApp
 // is the library's class.
