@@ -79,8 +79,10 @@ func TestOfSelf(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("%s: %+v", sig, *sig)
+	// The temp dir may be under /var, a symlink to /private/var.
 	exe, _ := os.Executable()
-	if sig.Path != exe {
+	exe, _ = filepath.EvalSymlinks(exe)
+	if got, _ := filepath.EvalSymlinks(sig.Path); got != exe {
 		t.Errorf("Path = %q; want %q", sig.Path, exe)
 	}
 	// The Go linker signs ad hoc on Apple silicon.
