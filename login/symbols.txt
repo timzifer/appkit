@@ -5,3 +5,8 @@ SMAppService +mainAppService
 SMAppService -registerAndReturnError:
 SMAppService -unregisterAndReturnError:
 SMAppService -status
+SMAppService +agentServiceWithPlistName:
+SMAppService +loginItemServiceWithIdentifier:
+SMAppService +daemonServiceWithPlistName:
+SMAppService +statusForLegacyURL:
+SMAppService +openSystemSettingsLoginItems
