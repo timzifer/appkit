@@ -40,8 +40,32 @@
 //	go run github.com/timzifer/appkit/cmd/bundle@latest -id dev.example.notify -o ~/Applications/NotifyDemo.app \
 //		-icon assets/icon-1024.png build/notify-demo
 //
-// This is a development aid, not a packaging tool: no entitlements, no
-// notarization.
+// By default the bundle is signed ad hoc, which suits development on this
+// Mac. For entitlements, distribution or notarization, sign with an identity
+// from the keychain:
+//
+//	go run github.com/timzifer/appkit/cmd/bundle@latest -id dev.example.notify -o ~/Applications/NotifyDemo.app \
+//		-sign "Apple Development: Jo Example (ABCDE12345)" \
+//		-entitlements notify.entitlements -profile NotifyDemo.provisionprofile build/notify-demo
+//
+// The flags for that:
+//
+//   - -sign IDENTITY signs the bundle and every nested executable with that
+//     identity; "-" (the default on macOS) signs ad hoc, -sign=false not at
+//     all.
+//   - -entitlements FILE goes to the main executable only.
+//   - -profile FILE is embedded as Contents/embedded.provisionprofile.
+//     Entitlements under com.apple.developer. (time-sensitive notifications,
+//     iCloud, ...) need one: without it, or with one that does not grant
+//     them, macOS kills the program at launch, so bundle refuses. It checks
+//     that the profile is for this bundle identifier and not expired, and
+//     adds the application and team identifier entitlements the profile
+//     expects, as Xcode does. A profile needs an identity, not ad hoc.
+//   - -hardened signs with the hardened runtime (--options runtime), which
+//     notarization requires; on by default with an identity.
+//
+// It is still a development aid, not a packaging tool: no notarization, no
+// disk images or installers.
 package main
 
 import (
@@ -67,7 +91,14 @@ func main() {
 	out := flag.String("o", "", "output path of the .app (required)")
 	name := flag.String("name", "", "display name (default: the .app's base name)")
 	version := flag.String("version", "0.0.0", "CFBundleShortVersionString")
-	sign := flag.Bool("sign", runtime.GOOS == "darwin", "sign ad hoc with codesign")
+	defaultSign := ""
+	if runtime.GOOS == "darwin" {
+		defaultSign = adHoc
+	}
+	sign := flag.String("sign", defaultSign, "codesign identity, such as \"Developer ID Application: ...\"; - signs ad hoc, false not at all")
+	entitlements := flag.String("entitlements", "", "entitlements plist for the main executable")
+	profile := flag.String("profile", "", "provisioning profile to embed as Contents/embedded.provisionprofile (needed for com.apple.developer.* entitlements)")
+	hardened := flag.Bool("hardened", false, "sign with the hardened runtime (--options runtime); default: on with an identity, off ad hoc")
 	icon := flag.String("icon", "", "application icon: an .icns file, or a square PNG of at least 512x512")
 	register := flag.Bool("register", runtime.GOOS == "darwin", "register the bundle with LaunchServices (lsregister)")
 	var agents []string
@@ -84,9 +115,16 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
+	s := signing{identity: signIdentity(*sign), entitlements: *entitlements, profile: *profile}
+	s.hardened = s.identity != "" && s.identity != adHoc
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "hardened" {
+			s.hardened = *hardened
+		}
+	})
 	opts := options{
 		id: *id, out: *out, name: *name, version: *version,
-		icon: *icon, sign: *sign, register: *register,
+		icon: *icon, sign: s, register: *register,
 		exes: flag.Args(), agents: agents,
 	}
 	if err := run(opts); err != nil {
@@ -99,13 +137,14 @@ func main() {
 type options struct {
 	id, out, name, version string
 	icon                   string // .icns or .png; empty for none
-	sign, register         bool
+	sign                   signing
+	register               bool
 	exes                   []string
 	agents                 []string // LaunchAgent plists
 }
 
 func run(o options) error {
-	id, out, name, version, sign, register := o.id, o.out, o.name, o.version, o.sign, o.register
+	id, out, name, version, register := o.id, o.out, o.name, o.version, o.register
 	if len(o.exes) == 0 {
 		return errors.New("no executable")
 	}
@@ -120,6 +159,10 @@ func run(o options) error {
 		name = strings.TrimSuffix(filepath.Base(out), ".app")
 	}
 	exeName := filepath.Base(exe)
+	plan, err := planSigning(o.sign, id)
+	if err != nil {
+		return err
+	}
 
 	// Start from scratch: leftovers of an earlier build would break the
 	// signature.
@@ -163,6 +206,9 @@ func run(o options) error {
 		}
 		info["CFBundleIconFile"] = "AppIcon"
 	}
+	if err := plan.embedProfile(out); err != nil {
+		return err
+	}
 	plist, err := infoPlist(info)
 	if err != nil {
 		return err
@@ -174,20 +220,14 @@ func run(o options) error {
 	if temporary(out) {
 		fmt.Fprintln(os.Stderr, "bundle: warning:", out, "is in a temporary folder; macOS services (notifications) may refuse to register it - prefer ~/Applications")
 	}
-	if sign {
-		// Nested code first: codesign refuses a bundle whose extra
-		// executables are unsigned, and the agent's signature is the one
-		// its privacy grants and registration attach to.
-		for _, e := range o.exes[1:] {
-			if err := runTool("codesign", "--force", "--sign", "-", filepath.Join(macOS, filepath.Base(e))); err != nil {
-				return err
-			}
-		}
-		if err := runTool("codesign", "--force", "--sign", "-", out); err != nil {
-			return err
-		}
-	} else {
-		fmt.Fprintln(os.Stderr, "bundle: not signed; on macOS run: codesign --force -s -", out)
+	// The agent's signature is the one its privacy grants and registration
+	// attach to.
+	var nested []string
+	for _, e := range o.exes[1:] {
+		nested = append(nested, filepath.Join(macOS, filepath.Base(e)))
+	}
+	if err := plan.sign(out, nested); err != nil {
+		return err
 	}
 	if register {
 		abs, err := filepath.Abs(out)
@@ -316,7 +356,8 @@ func plistStrings(data []byte) (map[string]string, error) {
 
 const lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
-func runTool(name string, args ...string) error {
+// runTool runs a tool, its output to ours; a variable for tests.
+var runTool = func(name string, args ...string) error {
 	cmd := exec.Command(name, args...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {

@@ -97,7 +97,7 @@ host has its own delegate, features that need the delegate report
 | [`workspace`](workspace) | open URLs and files, reveal in Finder |
 | [`objc`](objc) | binding tables, strings, blocks, pools, classes and protocols at run time, associated objects |
 | [`cmd/objcgen`](cmd/objcgen) | `symbols.txt` → typed `Cls*`/`Sel*` variables plus a table verified at start-up |
-| [`cmd/bundle`](cmd/bundle) | wraps a binary into a minimal, ad-hoc signed `.app` for development: icon, LaunchAgents for `login.Agent` |
+| [`cmd/bundle`](cmd/bundle) | wraps a binary into a minimal `.app` for development, signed ad hoc or with an identity, entitlements and a provisioning profile: icon, LaunchAgents for `login.Agent` |
 
 Click and change callbacks (`menu`, `app.OnOpen`, `screen.OnChange`, ...) run
 on a goroutine of the library's, one at a time, never on the main thread.
@@ -144,11 +144,27 @@ go run github.com/timzifer/appkit/cmd/bundle@latest -id dev.example.tray \
 - `-agent PLIST` copies a LaunchAgent into `Contents/Library/LaunchAgents` for
   [`login.Agent`](login) and checks that its `BundleProgram` names an
   executable passed after the main one.
+- `-sign IDENTITY` signs with a keychain identity (`Apple Development: …`,
+  `Developer ID Application: …`) instead of ad hoc, nested executables
+  included; `-sign=false` does not sign. With an identity the hardened
+  runtime is on (`-hardened=false` turns it off).
+- `-entitlements FILE` signs the main executable with these entitlements.
+  Those under `com.apple.developer.` (time-sensitive notifications, iCloud, …)
+  need `-profile FILE`, a provisioning profile that bundle embeds as
+  `Contents/embedded.provisionprofile`. Without one macOS kills the program
+  at launch, so bundle refuses; it also checks that the profile is for the
+  bundle identifier, grants the entitlements and has not expired.
 - The bundle is an agent (`LSUIElement`): no Dock icon. Keep it out of `/tmp`,
   where macOS may refuse to register it.
 
-It is a development aid, not a packaging tool: no entitlements, no
-notarization.
+```sh
+go run github.com/timzifer/appkit/cmd/bundle@latest -id dev.example.notify \
+    -o ~/Applications/NotifyDemo.app -sign "Apple Development: Jo Example (ABCDE12345)" \
+    -entitlements notify.entitlements -profile NotifyDemo.provisionprofile build/notify-demo
+```
+
+It is a development aid, not a packaging tool: no notarization, no disk
+images or installers.
 
 ## Trying it
 
