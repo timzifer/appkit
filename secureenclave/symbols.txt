@@ -1,0 +1,15 @@
+# Objective-C messages of package secureenclave; see internal/sym/symbols.txt.
+# Regenerate after editing: go generate ./secureenclave
+
+NSMutableDictionary +dictionary
+NSMutableDictionary -setObject:forKey:
+NSNumber +numberWithBool:
+NSNumber +numberWithInt:
+NSData +data
+NSData -bytes
+NSData -length
+
+LAContext -setLocalizedReason:
+LAContext -setInteractionNotAllowed:
+LAContext -canEvaluatePolicy:error:
+LAContext -invalidate
