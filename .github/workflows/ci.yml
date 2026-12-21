@@ -14,7 +14,9 @@ permissions:
 jobs:
   test:
     runs-on: macos-latest
-    timeout-minutes: 15
+    # The tests take about a minute, but the timeout also counts the wait
+    # for a macOS runner, which can exceed 15 minutes.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
