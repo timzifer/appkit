@@ -1,5 +1,9 @@
 # appkit
 
+<p align="center">
+  <img src="docs/images/gopher.png" alt="appkit gopher" width="200">
+</p>
+
 appkit manages `NSApp`, the main thread, the main run loop and a few
 application-wide services for Go programs on macOS. It is **not** a set of
 AppKit bindings: windows, dialogs, the clipboard and the like stay with

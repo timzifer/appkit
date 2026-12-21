@@ -87,6 +87,13 @@ open, and what was measured on the way (macOS 27, Apple silicon).
   returned an error. Replying NO and returning from `Run` instead would
   cancel a logout.
 
+- **Touch ID, by hand.** `secureenclave`'s manual test
+  (`APPKIT_TEST_TOUCHID=1 go test -run Manual -v ./secureenclave`) passed
+  on macOS 27 with Touch ID: a touch returns the secret, Cancel gives
+  `ErrCancelled`, and a context that ends closes the dialog
+  (`context.DeadlineExceeded`). Changing the enrolled fingers is not yet
+  tried.
+
 ## Acceptance criteria (concept) and where they stand
 
 | Criterion | State |
