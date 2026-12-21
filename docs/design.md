@@ -31,7 +31,7 @@ open, and what was measured on the way (macOS 27, Apple silicon).
 5. **purego callback slots.** Fixed, not per menu, item or observer: 1
    dispatch trampoline, 3 for the application subclass (+1 per
    `app.Method` requirement), 7 for the delegate, 1 for Apple Event
-   handlers, 1 for notification observers, 2 for menu targets: about 15 of
+   handlers, 1 for notification observers, 3 for menu targets: about 16 of
    purego's 2000 per process.
 
 6. **Foreign delegate.** No proxy around the host's delegate. With a

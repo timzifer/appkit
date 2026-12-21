@@ -122,6 +122,7 @@ var (
 	SelProcessInfo                                                                          objc.SEL // processInfo
 	SelRedComponent                                                                         objc.SEL // redComponent
 	SelRelease                                                                              objc.SEL // release
+	SelRemoveAllItems                                                                       objc.SEL // removeAllItems
 	SelRemoveEventHandlerForEventClassAndEventID                                            objc.SEL // removeEventHandlerForEventClass:andEventID:
 	SelRemoveObserver                                                                       objc.SEL // removeObserver:
 	SelReplyToApplicationShouldTerminate                                                    objc.SEL // replyToApplicationShouldTerminate:
@@ -151,6 +152,7 @@ var (
 	SelSetTag                                                                               objc.SEL // setTag:
 	SelSetTarget                                                                            objc.SEL // setTarget:
 	SelSetTemplate                                                                          objc.SEL // setTemplate:
+	SelSetTitle                                                                             objc.SEL // setTitle:
 	SelSetToolTip                                                                           objc.SEL // setToolTip:
 	SelSharedAppleEventManager                                                              objc.SEL // sharedAppleEventManager
 	SelSharedApplication                                                                    objc.SEL // sharedApplication
@@ -285,6 +287,7 @@ var symbols = objc.Table{
 		{Name: "processInfo", Ptr: &SelProcessInfo},
 		{Name: "redComponent", Ptr: &SelRedComponent},
 		{Name: "release", Ptr: &SelRelease},
+		{Name: "removeAllItems", Ptr: &SelRemoveAllItems},
 		{Name: "removeEventHandlerForEventClass:andEventID:", Ptr: &SelRemoveEventHandlerForEventClassAndEventID},
 		{Name: "removeObserver:", Ptr: &SelRemoveObserver},
 		{Name: "replyToApplicationShouldTerminate:", Ptr: &SelReplyToApplicationShouldTerminate},
@@ -314,6 +317,7 @@ var symbols = objc.Table{
 		{Name: "setTag:", Ptr: &SelSetTag},
 		{Name: "setTarget:", Ptr: &SelSetTarget},
 		{Name: "setTemplate:", Ptr: &SelSetTemplate},
+		{Name: "setTitle:", Ptr: &SelSetTitle},
 		{Name: "setToolTip:", Ptr: &SelSetToolTip},
 		{Name: "sharedAppleEventManager", Ptr: &SelSharedAppleEventManager},
 		{Name: "sharedApplication", Ptr: &SelSharedApplication},
@@ -416,6 +420,8 @@ var symbols = objc.Table{
 		{Class: &ClsNSDockTile, Sel: &SelDisplay, Static: false, Spell: "-[NSDockTile display]"},
 		{Class: &ClsNSMenu, Sel: &SelInitWithTitle, Static: false, Spell: "-[NSMenu initWithTitle:]"},
 		{Class: &ClsNSMenu, Sel: &SelAddItem, Static: false, Spell: "-[NSMenu addItem:]"},
+		{Class: &ClsNSMenu, Sel: &SelRemoveAllItems, Static: false, Spell: "-[NSMenu removeAllItems]"},
+		{Class: &ClsNSMenu, Sel: &SelSetTitle, Static: false, Spell: "-[NSMenu setTitle:]"},
 		{Class: &ClsNSMenu, Sel: &SelSetAutoenablesItems, Static: false, Spell: "-[NSMenu setAutoenablesItems:]"},
 		{Class: &ClsNSMenu, Sel: &SelSetDelegate, Static: false, Spell: "-[NSMenu setDelegate:]"},
 		{Class: &ClsNSMenu, Sel: &SelPerformActionForItemAtIndex, Static: false, Spell: "-[NSMenu performActionForItemAtIndex:]"},
@@ -426,6 +432,7 @@ var symbols = objc.Table{
 		{Class: &ClsNSMenuItem, Sel: &SelInitWithTitleActionKeyEquivalent, Static: false, Spell: "-[NSMenuItem initWithTitle:action:keyEquivalent:]"},
 		{Class: &ClsNSMenuItem, Sel: &SelSetTarget, Static: false, Spell: "-[NSMenuItem setTarget:]"},
 		{Class: &ClsNSMenuItem, Sel: &SelSetTag, Static: false, Spell: "-[NSMenuItem setTag:]"},
+		{Class: &ClsNSMenuItem, Sel: &SelSetTitle, Static: false, Spell: "-[NSMenuItem setTitle:]"},
 		{Class: &ClsNSMenuItem, Sel: &SelTag, Static: false, Spell: "-[NSMenuItem tag]"},
 		{Class: &ClsNSMenuItem, Sel: &SelSetEnabled, Static: false, Spell: "-[NSMenuItem setEnabled:]"},
 		{Class: &ClsNSMenuItem, Sel: &SelSetState, Static: false, Spell: "-[NSMenuItem setState:]"},
