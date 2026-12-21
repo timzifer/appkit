@@ -1,0 +1,8 @@
+# Objective-C messages of package keychain; see internal/sym/symbols.txt.
+# Regenerate after editing: go generate ./keychain
+
+NSMutableDictionary +dictionary
+NSMutableDictionary -setObject:forKey:
+NSNumber +numberWithBool:
+NSData -bytes
+NSData -length
