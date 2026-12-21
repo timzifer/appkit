@@ -9,7 +9,7 @@ whatever toolkit hosts them (for full bindings see
 It exists because a process has one `NSApp`, one main thread and one main
 run loop, and several libraries want them at the same time: a tray icon
 ([systray](https://github.com/timzifer/systray)), session events
-([argos](https://github.com/timzifer/argos)), an embedded browser (gomium). appkit is the one place that
+([argos](https://github.com/timzifer/argos)), an embedded browser ([gomium](https://github.com/timzifer/gomium)). appkit is the one place that
 creates `NSApp` and decides who drives the loop, so they no longer have to
 agree by convention.
 
@@ -104,7 +104,7 @@ NSStatusItem -button
 ```
 
 ```go
-//go:generate go run github.com/timzifer/appkit/cmd/objcgen@v0.1.0
+//go:generate go run github.com/timzifer/appkit/cmd/objcgen@v0.3.0
 
 err := symbols.Resolve("mylib", "/System/Library/Frameworks/AppKit.framework/AppKit")
 objc.ID(ClsNSStatusBar).Send(SelSystemStatusBar)
@@ -123,6 +123,11 @@ CGO_ENABLED=0 go run ./examples/demo       # Dock app with menus, badge, quit ha
 ```
 
 Design notes and measurements: [docs/design.md](docs/design.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, as
+described in [SECURITY.md](SECURITY.md).
 
 ## License
 
