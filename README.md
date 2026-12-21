@@ -17,7 +17,8 @@ run loop, and several libraries want them at the same time: a tray icon
 creates `NSApp` and decides who drives the loop, so they no longer have to
 agree by convention.
 
-- macOS only: every package is `//go:build darwin`.
+- macOS only: every library package is `//go:build darwin` (the tools in
+  `cmd/` run anywhere).
 - `CGO_ENABLED=0`: everything goes through [purego](https://github.com/ebitengine/purego).
 - No `init()` that locks threads or touches AppKit.
 
@@ -93,6 +94,7 @@ host has its own delegate, features that need the delegate report
 | [`workspace`](workspace) | open URLs and files, reveal in Finder |
 | [`objc`](objc) | binding tables, strings, blocks, pools, classes and protocols at run time, associated objects |
 | [`cmd/objcgen`](cmd/objcgen) | `symbols.txt` → typed `Cls*`/`Sel*` variables plus a table verified at start-up |
+| [`cmd/bundle`](cmd/bundle) | wraps a binary into a minimal, ad-hoc signed `.app` for development: icon, LaunchAgents for `login.Agent` |
 
 Click and change callbacks (`menu`, `app.OnOpen`, `screen.OnChange`, ...) run
 on a goroutine of the library's, one at a time, never on the main thread.
@@ -118,6 +120,32 @@ objc.ID(ClsNSStatusBar).Send(SelSystemStatusBar)
 A selector that is not listed has no `Sel*` variable and does not compile; a
 selector the system does not answer is reported by `Resolve` instead of
 crashing later.
+
+## A bundle for development
+
+Notifications, login items, `secureenclave` and the icon in Touch ID prompts
+only work for a process that runs from an `.app` with a bundle identifier.
+[`cmd/bundle`](cmd/bundle) wraps a binary into a minimal one, signs it ad hoc
+and registers it with LaunchServices. It runs on any host (no Xcode tools);
+off macOS it skips signing and registration.
+
+```sh
+go build -o build/mytray ./cmd/mytray
+go run github.com/timzifer/appkit/cmd/bundle@latest -id dev.example.tray \
+    -o ~/Applications/MyTray.app -icon assets/icon-1024.png build/mytray
+~/Applications/MyTray.app/Contents/MacOS/mytray   # stdout stays in the terminal
+```
+
+- `-icon` takes an `.icns` file, or a square PNG of at least 512x512
+  (1024x1024 for the largest Retina size) that bundle converts itself.
+- `-agent PLIST` copies a LaunchAgent into `Contents/Library/LaunchAgents` for
+  [`login.Agent`](login) and checks that its `BundleProgram` names an
+  executable passed after the main one.
+- The bundle is an agent (`LSUIElement`): no Dock icon. Keep it out of `/tmp`,
+  where macOS may refuse to register it.
+
+It is a development aid, not a packaging tool: no entitlements, no
+notarization.
 
 ## Trying it
 
