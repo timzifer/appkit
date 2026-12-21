@@ -78,7 +78,7 @@ host has its own delegate, features that need the delegate report
 |---|---|
 | [`mainthread`](mainthread) | `Run`, `ExternalPump`/`Drain`, `Mode`, `Do`/`DoTimeout`/`Async`/`After`, `IsMainThread` |
 | [`app`](app) | `Install`, `Require`, `OnSendEvent`, `FinishLaunching`, `Activate`, activation policy and `ShowInDock`, main menu (`SetMainMenu`, `InstallDefaultMenu`), `SetDockMenu`, `OnOpen` (with cold-start buffer), `OnReopen`, `Dock()` badge, icon and attention |
-| [`menu`](menu) | a tree of `menu.Item` values → `NSMenu`; clicks run off the main thread |
+| [`menu`](menu) | a tree of `menu.Item` values → `NSMenu`; `Update` in place (also while open), `OnWillOpen`/`OnDidClose`; clicks run off the main thread |
 | [`image`](image) | PNG or `image.Image` → `NSImage`, template flag, size in points |
 | [`screen`](screen) | screens, frames, scale, top-left coordinates, mouse position, change events |
 | [`appearance`](appearance) | light/dark, accent color, change events |

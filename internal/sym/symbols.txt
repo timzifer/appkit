@@ -103,6 +103,8 @@ NSDockTile -display
 # menu
 NSMenu -initWithTitle:
 NSMenu -addItem:
+NSMenu -removeAllItems
+NSMenu -setTitle:
 NSMenu -setAutoenablesItems:
 NSMenu -setDelegate:
 NSMenu -performActionForItemAtIndex:
@@ -113,6 +115,7 @@ NSMenuItem +separatorItem
 NSMenuItem -initWithTitle:action:keyEquivalent:
 NSMenuItem -setTarget:
 NSMenuItem -setTag:
+NSMenuItem -setTitle:
 NSMenuItem -tag
 NSMenuItem -setEnabled:
 NSMenuItem -setState:
