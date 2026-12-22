@@ -31,6 +31,14 @@
 // the bundle (Contents/MacOS/backup-agent), not with Program; bundle checks
 // that for XML plists and that the executable is in the bundle.
 //
+// -plist KEY=VALUE adds a string to Info.plist, such as the usage
+// description a privacy prompt shows (NSFocusStatusUsageDescription for
+// github.com/timzifer/appkit/focus, NSBluetoothAlwaysUsageDescription, ...).
+// It is repeatable; keys bundle sets itself are refused:
+//
+//	go run github.com/timzifer/appkit/cmd/bundle@latest -id dev.example.notify -o ~/Applications/NotifyDemo.app \
+//		-plist NSFocusStatusUsageDescription="Hold approvals back while you focus." build/notify-demo
+//
 // -icon gives the bundle an icon, which notifications and system dialogs
 // (Touch ID prompts, privacy requests) show for the application. It takes an
 // .icns file as is, or a square PNG of at least 512x512 (1024x1024 for the
@@ -106,6 +114,18 @@ func main() {
 		agents = append(agents, s)
 		return nil
 	})
+	plist := map[string]string{}
+	flag.Func("plist", "KEY=VALUE: an extra Info.plist string, such as a usage description (repeatable)", func(s string) error {
+		k, v, ok := strings.Cut(s, "=")
+		if !ok || k == "" {
+			return errors.New("want KEY=VALUE")
+		}
+		if _, dup := plist[k]; dup {
+			return fmt.Errorf("%s twice", k)
+		}
+		plist[k] = v
+		return nil
+	})
 	flag.Usage = func() {
 		_, _ = fmt.Fprintln(flag.CommandLine.Output(), "usage: bundle -id ID -o Name.app [flags] EXECUTABLE [MORE_EXECUTABLES...]")
 		flag.PrintDefaults()
@@ -125,7 +145,7 @@ func main() {
 	opts := options{
 		id: *id, out: *out, name: *name, version: *version,
 		icon: *icon, sign: s, register: *register,
-		exes: flag.Args(), agents: agents,
+		exes: flag.Args(), agents: agents, plist: plist,
 	}
 	if err := run(opts); err != nil {
 		fmt.Fprintln(os.Stderr, "bundle:", err)
@@ -140,7 +160,8 @@ type options struct {
 	sign                   signing
 	register               bool
 	exes                   []string
-	agents                 []string // LaunchAgent plists
+	agents                 []string          // LaunchAgent plists
+	plist                  map[string]string // extra Info.plist strings
 }
 
 func run(o options) error {
@@ -198,6 +219,12 @@ func run(o options) error {
 		"CFBundleVersion":               version,
 		"LSUIElement":                   true,
 		"NSHighResolutionCapable":       true,
+	}
+	for k, v := range o.plist {
+		if _, ok := info[k]; ok || k == "CFBundleIconFile" {
+			return fmt.Errorf("-plist %s: bundle sets this key itself", k)
+		}
+		info[k] = v
 	}
 	if o.icon != "" {
 		// Before signing: the signature covers Contents/Resources.

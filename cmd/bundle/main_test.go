@@ -123,3 +123,30 @@ func TestRunCopiesAgents(t *testing.T) {
 		}
 	}
 }
+
+func TestRunExtraPlist(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "demo")
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	app := filepath.Join(dir, "Demo.app")
+	extra := map[string]string{"NSFocusStatusUsageDescription": "Hold <approvals> back & tell why."}
+	if err := run(options{id: "dev.example.demo", out: app, version: "1", exes: []string{exe}, plist: extra}); err != nil {
+		t.Fatal(err)
+	}
+	plist, err := os.ReadFile(filepath.Join(app, "Contents", "Info.plist"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "<key>NSFocusStatusUsageDescription</key>\n\t<string>Hold &lt;approvals&gt; back &amp; tell why.</string>"; !strings.Contains(string(plist), want) {
+		t.Errorf("Info.plist lacks %q:\n%s", want, plist)
+	}
+
+	for _, k := range []string{"CFBundleIdentifier", "LSUIElement", "CFBundleIconFile"} {
+		err := run(options{id: "dev.example.demo", out: app, version: "1", exes: []string{exe}, plist: map[string]string{k: "x"}})
+		if err == nil {
+			t.Errorf("-plist %s=x: no error", k)
+		}
+	}
+}

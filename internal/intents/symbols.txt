@@ -1,0 +1,15 @@
+# Objective-C messages package focus sends, one per line: <Class> <+|-><selector>
+# See internal/sym/symbols.txt for the format. Kept apart from that list so a
+# program that never asks for the Focus status does not load Intents.framework.
+#
+# Regenerate after editing: go generate ./internal/intents
+
+NSObject -release
+NSObject -respondsToSelector:
+NSNumber -boolValue
+
+INFocusStatusCenter +defaultCenter
+INFocusStatusCenter -authorizationStatus
+INFocusStatusCenter -requestAuthorizationWithCompletionHandler:
+INFocusStatusCenter -focusStatus
+INFocusStatus -isFocused
