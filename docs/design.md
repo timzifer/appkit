@@ -105,6 +105,24 @@ open, and what was measured on the way (macOS 27, Apple silicon).
     ms for the first validity check (Chrome), well under 1 ms for each
     requirement after it.
 
+12. **Notifications moved here from systray.** `UNUserNotificationCenter`
+    has one delegate per process, which receives every response: a
+    process-wide owner like `NSApp` or the run loop. `notify` registers
+    its delegate class under a unique name (as `observe.UniqueName` does
+    for the other classes) and refuses with `ErrInUse` when the center
+    already has a delegate, so a second copy of the library or a host
+    toolkit keeps its responses instead of losing them silently. Its
+    bindings are in `internal/unotify`, apart from `internal/sym`, so a
+    program that never notifies does not load UserNotifications. Without
+    a bundle identifier `currentNotificationCenter` raises and kills the
+    process, so `New` checks first (`ErrNoBundle`). Completion handlers the
+    system passes in are called through `objc.CallBlock`. Measured on macOS
+    27: a bundle signed ad hoc with
+    `com.apple.developer.usernotifications.time-sensitive` is killed at
+    launch (exit 137); without it, `LevelTimeSensitive` is sent without an
+    error and delivered as active. systray/notify is a portable facade
+    over this package.
+
 ## Lessons from testing
 
 - **AppKit isa-swizzles `NSApp` for KVO.** `object_getClass(NSApp)` is
