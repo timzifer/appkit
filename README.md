@@ -90,7 +90,7 @@ host has its own delegate, features that need the delegate report
 | [`bundle`](bundle) | `IsBundled`, identifier, resource and framework paths, Info.plist values |
 | [`process`](process) | `PreventAppNap`, `OtherInstance` (activate it, hand it URLs) |
 | [`login`](login) | start at login, and launch agents, login items and daemons inside the bundle (`SMAppService`, macOS 13+) |
-| [`secureenclave`](secureenclave) | keep a small secret behind Touch ID or the Apple Watch with a Secure Enclave key (`Available`, `Seal`, `Open`); no entitlement, no developer account |
+| [`secureenclave`](secureenclave) | keep a small secret behind Touch ID or the Apple Watch with a Secure Enclave key (`Available`, `Seal`, `Open`, `OpenAll` for several secrets with one approval); no entitlement, no developer account |
 | [`keychain`](keychain) | small secrets as generic passwords in the login keychain (`Set`, `Get`, `Delete`), readable without a dialog by the program that stored them, e.g. for background work; no entitlement |
 | [`peer`](peer) | the process behind a Unix socket by its audit token (`TokenOf`): PID, PID version, user and group IDs, audit session; `Running` tells whether it is still the same execution |
 | [`codesign`](codesign) | the code signature of a running process by audit token (`Of`, `Satisfies`): system binary, App Store, Developer ID, ad hoc or unsigned, identifier, team ID, a short description for UI; no entitlement |
