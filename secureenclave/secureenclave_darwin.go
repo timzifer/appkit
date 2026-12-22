@@ -46,6 +46,11 @@
 // password and seals the secret anew. A caller always needs that fallback:
 // Macs without Touch ID and without a paired watch cannot open anything.
 //
+// OpenAll opens several secrets with one approval, such as all SSH keys of
+// an agent:
+//
+//	secrets, err := secureenclave.OpenAll(ctx, []secureenclave.Item{{KeyBlob: k1, Sealed: s1}, {KeyBlob: k2, Sealed: s2}}, "unlock 2 SSH keys")
+//
 // Open blocks until the person decides. It needs no run loop and runs on any
 // goroutine; do not call it on the main thread of an application, whose
 // windows would freeze meanwhile.
@@ -430,6 +435,105 @@ func Open(ctx context.Context, keyBlob, sealed []byte, reason string) ([]byte, e
 			return r.secret, nil // decided in the same instant
 		}
 		return nil, ctx.Err()
+	}
+}
+
+// Item is one secret for OpenAll: a key and its sealed secret, as Seal
+// returned them.
+type Item struct {
+	KeyBlob, Sealed []byte
+}
+
+// OpenAll asks once for Touch ID or the watch with reason and returns every
+// secret, in the order of items. One approval covers all of them: the
+// Secure Enclave accepts the authentication of the first key for the
+// others, since Seal gives every key the same access control.
+//
+// It never asks twice. After the first secret it forbids further dialogs,
+// so a key the first approval does not cover fails (ErrNotAvailable)
+// instead of showing a second one. If any item fails, OpenAll returns no
+// secret and overwrites those it had opened. The authentication ends with
+// the call: nothing it opened stays open for later calls.
+//
+// It does not loosen anything: the person still approves, once, in a
+// dialog that shows reason, so reason should name what is opened ("unlock
+// all 3 SSH keys"). Errors are those of Open; ctx ending closes the dialog.
+func OpenAll(ctx context.Context, items []Item, reason string) ([][]byte, error) {
+	if err := bind(); err != nil {
+		return nil, err
+	}
+	if len(items) == 0 {
+		return nil, nil
+	}
+	for i, it := range items {
+		if len(it.KeyBlob) == 0 {
+			return nil, fmt.Errorf("item %d: %w", i, ErrBadKey)
+		}
+		if len(it.Sealed) == 0 {
+			return nil, fmt.Errorf("item %d: %w", i, ErrBadSealed)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	for i, it := range items {
+		if err := check(it.KeyBlob, it.Sealed); err != nil {
+			return nil, fmt.Errorf("item %d: %w", i, err)
+		}
+	}
+
+	la := newContext()
+	defer akobjc.Release(la)
+	// Whatever happens, the approval ends with the call.
+	defer akobjc.WithPool(func() { la.Send(SelInvalidate) })
+	akobjc.WithPool(func() { la.Send(SelSetLocalizedReason, akobjc.NSString(reason)) })
+
+	type result struct {
+		secrets [][]byte
+		err     error
+	}
+	done := make(chan result, 1)
+	go func() {
+		secrets := make([][]byte, 0, len(items))
+		var err error
+		for i, it := range items {
+			var secret []byte
+			akobjc.WithPool(func() {
+				if i == 1 {
+					// The first decryption asked; the rest must not.
+					la.Send(SelSetInteractionNotAllowed, true)
+				}
+				secret, err = decrypt(la, it.KeyBlob, it.Sealed)
+			})
+			if err != nil {
+				if i > 0 {
+					err = fmt.Errorf("item %d: %w", i, err)
+				}
+				wipe(secrets)
+				done <- result{err: err}
+				return
+			}
+			secrets = append(secrets, secret)
+		}
+		done <- result{secrets: secrets}
+	}()
+	select {
+	case r := <-done:
+		return r.secrets, r.err
+	case <-ctx.Done():
+		la.Send(SelInvalidate)
+		r := <-done
+		if r.err == nil {
+			return r.secrets, nil // decided in the same instant
+		}
+		return nil, ctx.Err()
+	}
+}
+
+// wipe overwrites secrets.
+func wipe(secrets [][]byte) {
+	for _, s := range secrets {
+		clear(s)
 	}
 }
 

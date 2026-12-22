@@ -142,3 +142,65 @@ func TestOpenManual(t *testing.T) {
 		t.Errorf("timeout: %v, want DeadlineExceeded", err)
 	}
 }
+
+func TestOpenAllBadInput(t *testing.T) {
+	keyBlob, sealed := sealOrSkip(t, []byte("secret"), keyFlags)
+	ctx := context.Background()
+	if got, err := OpenAll(ctx, nil, "x"); got != nil || err != nil {
+		t.Errorf("no items: %v, %v", got, err)
+	}
+	if _, err := OpenAll(ctx, []Item{{keyBlob, sealed}, {nil, sealed}}, "x"); !errors.Is(err, ErrBadKey) {
+		t.Errorf("no key: %v", err)
+	}
+	if _, err := OpenAll(ctx, []Item{{keyBlob, sealed}, {keyBlob, nil}}, "x"); !errors.Is(err, ErrBadSealed) {
+		t.Errorf("no sealed: %v", err)
+	}
+	// One key that opens without anybody: refused before any dialog.
+	weak, weakSealed := sealOrSkip(t, []byte("secret"), acPrivateKeyUsage)
+	if _, err := OpenAll(ctx, []Item{{keyBlob, sealed}, {weak, weakSealed}}, "this must not be shown"); !errors.Is(err, ErrBadKey) {
+		t.Errorf("weak key: %v, want ErrBadKey", err)
+	}
+	done, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := OpenAll(done, []Item{{keyBlob, sealed}}, "x"); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled context: %v", err)
+	}
+}
+
+func TestWipe(t *testing.T) {
+	a, b := []byte("abc"), []byte("de")
+	wipe([][]byte{a, b})
+	if !bytes.Equal(a, []byte{0, 0, 0}) || !bytes.Equal(b, []byte{0, 0}) {
+		t.Errorf("wipe left %q, %q", a, b)
+	}
+}
+
+// TestOpenAllManual needs a finger: APPKIT_TEST_TOUCHID=1 go test -run OpenAllManual -v ./secureenclave
+// It asks once for three keys: touch. Then once more: cancel.
+func TestOpenAllManual(t *testing.T) {
+	if os.Getenv("APPKIT_TEST_TOUCHID") == "" {
+		t.Skip("set APPKIT_TEST_TOUCHID=1 to try Touch ID")
+	}
+	secrets := [][]byte{[]byte("one"), []byte("two"), []byte("three")}
+	items := make([]Item, len(secrets))
+	for i, s := range secrets {
+		items[i].KeyBlob, items[i].Sealed = sealOrSkip(t, s, keyFlags)
+	}
+	ctx, stop := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer stop()
+
+	start := time.Now()
+	got, err := OpenAll(ctx, items, "test appkit/secureenclave: 3 keys (touch once)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("OpenAll took %v", time.Since(start))
+	for i := range secrets {
+		if !bytes.Equal(got[i], secrets[i]) {
+			t.Errorf("secret %d = %q, want %q", i, got[i], secrets[i])
+		}
+	}
+	if _, err := OpenAll(ctx, items, "test appkit/secureenclave: 3 keys (cancel)"); !errors.Is(err, ErrCancelled) {
+		t.Errorf("cancel: %v, want ErrCancelled", err)
+	}
+}

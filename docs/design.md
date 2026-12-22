@@ -155,6 +155,19 @@ open, and what was measured on the way (macOS 27, Apple silicon).
     alert, sound and badge "not supported", previews "when
     authenticated".
 
+15. **Several secrets, one approval.** `secureenclave.OpenAll` restores
+    every key with the same `LAContext` (`kSecUseAuthenticationContext`)
+    and decrypts them one after the other; only the first decryption
+    shows the dialog. Measured on macOS 27 with Touch ID: three keys, one
+    touch, 2.5-3.8 s in all, the time of the touch; no
+    `evaluateAccessControl:` needed. From the second key on the context
+    has `interactionNotAllowed` set, so a key the first approval does not
+    cover fails instead of asking again, and `check` has already refused
+    every key whose access control differs from the one `Seal` gives.
+    The context is invalidated when the call returns; a second `OpenAll`
+    asks again (measured: it showed a new dialog). Not yet tried: the
+    approval by Apple Watch instead of Touch ID.
+
 ## Lessons from testing
 
 - **AppKit isa-swizzles `NSApp` for KVO.** `object_getClass(NSApp)` is
