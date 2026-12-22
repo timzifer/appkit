@@ -123,6 +123,38 @@ open, and what was measured on the way (macOS 27, Apple silicon).
     error and delivered as active. systray/notify is a portable facade
     over this package.
 
+13. **Focus status needs a restricted entitlement.** `focus` reads
+    `-[INFocusStatusCenter focusStatus].isFocused`. Measured on macOS 27
+    with a bundle signed ad hoc: `Authorize` shows the dialog and reports
+    authorized, but donotdisturbd drops the connection ("XPC connection
+    without Communication Notifications entitlement tried to get Focus
+    Status", `DNDErrorDomain` 1004) and `isFocused` reads NO, not nil,
+    with a Focus on, in a fresh process as in a long-running one, with
+    and without a main run loop. That would look like "no Focus", so
+    `Current` asks the process's own signature
+    (`SecTaskCopyValueForEntitlement`) for
+    `com.apple.developer.usernotifications.communication` first and
+    reports `ErrNoEntitlement` without it. Signed ad hoc with that
+    entitlement the bundle does not launch at all (launchd spawn error
+    163), as with time-sensitive notifications, so it needs a
+    provisioning profile. Still open, for want of one: whether
+    `isFocused` means any Focus or one that silences this application,
+    and how fast a Focus started on another device shows. Also measured:
+    `authorizationStatus` reports not determined in each new process
+    until `requestAuthorizationWithCompletionHandler:` ran, which then
+    answers from the stored decision without a dialog. Without
+    `NSFocusStatusUsageDescription` in Info.plist TCC would kill the
+    process on the request, so every call checks for it;
+    `cmd/bundle -plist KEY=VALUE` adds such strings.
+
+14. **Notification settings.** `notify.Settings` is
+    `getNotificationSettingsWithCompletionHandler:`, mapped value for
+    value (the Go constants equal Apple's raw values, so a value from a
+    later system still shows in `String`). Measured before any
+    notification request: authorization not determined, banner style,
+    alert, sound and badge "not supported", previews "when
+    authenticated".
+
 ## Lessons from testing
 
 - **AppKit isa-swizzles `NSApp` for KVO.** `object_getClass(NSApp)` is

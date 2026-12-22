@@ -94,11 +94,12 @@ host has its own delegate, features that need the delegate report
 | [`keychain`](keychain) | small secrets as generic passwords in the login keychain (`Set`, `Get`, `Delete`), readable without a dialog by the program that stored them, e.g. for background work; no entitlement |
 | [`peer`](peer) | the process behind a Unix socket by its audit token (`TokenOf`): PID, PID version, user and group IDs, audit session; `Running` tells whether it is still the same execution |
 | [`codesign`](codesign) | the code signature of a running process by audit token (`Of`, `Satisfies`): system binary, App Store, Developer ID, ad hoc or unsigned, identifier, team ID, a short description for UI; no entitlement |
-| [`notify`](notify) | user notifications (`UNUserNotificationCenter`): `Authorize`, `Send`/`Remove`/`Delivered`, categories with actions and text input, threads, interruption levels (time sensitive), responses; needs a bundle |
+| [`notify`](notify) | user notifications (`UNUserNotificationCenter`): `Authorize`, `Send`/`Remove`/`Delivered`, categories with actions and text input, threads, interruption levels (time sensitive), responses, the user's `Settings` (banner or alert, time sensitive, previews, summary); needs a bundle |
+| [`focus`](focus) | whether a Focus is on (`INFocusStatusCenter`, macOS 12+): `Authorize`, `Current`; needs a bundle with `NSFocusStatusUsageDescription` and the Communication Notifications entitlement, so a provisioning profile |
 | [`workspace`](workspace) | open URLs and files, reveal in Finder |
 | [`objc`](objc) | binding tables, strings, blocks, pools, classes and protocols at run time, associated objects |
 | [`cmd/objcgen`](cmd/objcgen) | `symbols.txt` → typed `Cls*`/`Sel*` variables plus a table verified at start-up |
-| [`cmd/bundle`](cmd/bundle) | wraps a binary into a minimal `.app` for development, signed ad hoc or with an identity, entitlements and a provisioning profile: icon, LaunchAgents for `login.Agent` |
+| [`cmd/bundle`](cmd/bundle) | wraps a binary into a minimal `.app` for development, signed ad hoc or with an identity, entitlements and a provisioning profile: icon, LaunchAgents for `login.Agent`, extra Info.plist strings (`-plist`, for usage descriptions) |
 
 Click and change callbacks (`menu`, `app.OnOpen`, `screen.OnChange`, ...) run
 on a goroutine of the library's, one at a time, never on the main thread.
