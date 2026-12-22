@@ -1,0 +1,57 @@
+# Objective-C messages package notify sends, one per line: <Class> <+|-><selector>
+# See internal/sym/symbols.txt for the format. Kept apart from that list so a
+# program that never notifies does not load UserNotifications.framework.
+#
+# Regenerate after editing: go generate ./internal/unotify
+
+NSObject +alloc
+NSObject -init
+NSObject -release
+
+
+NSString +stringWithUTF8String:
+NSString -isEqualToString:
+NSArray +arrayWithObjects:count:
+NSError -localizedDescription
+NSError -domain
+NSError -code
+
+UNUserNotificationCenter +currentNotificationCenter
+UNUserNotificationCenter -setDelegate:
+UNUserNotificationCenter -delegate
+UNUserNotificationCenter -requestAuthorizationWithOptions:completionHandler:
+UNUserNotificationCenter -addNotificationRequest:withCompletionHandler:
+UNUserNotificationCenter -removeDeliveredNotificationsWithIdentifiers:
+UNUserNotificationCenter -removePendingNotificationRequestsWithIdentifiers:
+
+UNMutableNotificationContent -setTitle:
+UNMutableNotificationContent -setSubtitle:
+UNMutableNotificationContent -setBody:
+UNMutableNotificationContent -setSound:
+UNMutableNotificationContent -setInterruptionLevel:
+UNMutableNotificationContent -setRelevanceScore:
+UNNotificationSound +defaultSound
+
+UNNotificationRequest +requestWithIdentifier:content:trigger:
+UNNotificationRequest -identifier
+UNNotification -request
+UNNotificationResponse -notification
+UNNotificationResponse -actionIdentifier
+
+# Categories and actions. The macOS 12 icon variants
+# (UNNotificationActionIcon, ...options:icon:...) are looked up at run time
+# in notify_darwin.go, so older systems still pass Bind.
+NSObject +respondsToSelector:
+NSObject -isKindOfClass:
+NSArray -count
+NSArray -objectAtIndex:
+NSSet +setWithArray:
+UNUserNotificationCenter -setNotificationCategories:
+UNUserNotificationCenter -getDeliveredNotificationsWithCompletionHandler:
+UNMutableNotificationContent -setCategoryIdentifier:
+UNMutableNotificationContent -setThreadIdentifier:
+UNNotificationCategory +categoryWithIdentifier:actions:intentIdentifiers:options:
+UNNotificationCategory +categoryWithIdentifier:actions:intentIdentifiers:hiddenPreviewsBodyPlaceholder:options:
+UNNotificationAction +actionWithIdentifier:title:options:
+UNTextInputNotificationAction +actionWithIdentifier:title:options:textInputButtonTitle:textInputPlaceholder:
+UNTextInputNotificationResponse -userText
