@@ -19,6 +19,7 @@ var (
 	ClsUNNotificationCategory          objc.Class
 	ClsUNNotificationRequest           objc.Class
 	ClsUNNotificationResponse          objc.Class
+	ClsUNNotificationSettings          objc.Class
 	ClsUNNotificationSound             objc.Class
 	ClsUNTextInputNotificationAction   objc.Class
 	ClsUNTextInputNotificationResponse objc.Class
@@ -31,8 +32,12 @@ var (
 	SelActionWithIdentifierTitleOptions                                                   objc.SEL // actionWithIdentifier:title:options:
 	SelActionWithIdentifierTitleOptionsTextInputButtonTitleTextInputPlaceholder           objc.SEL // actionWithIdentifier:title:options:textInputButtonTitle:textInputPlaceholder:
 	SelAddNotificationRequestWithCompletionHandler                                        objc.SEL // addNotificationRequest:withCompletionHandler:
+	SelAlertSetting                                                                       objc.SEL // alertSetting
+	SelAlertStyle                                                                         objc.SEL // alertStyle
 	SelAlloc                                                                              objc.SEL // alloc
 	SelArrayWithObjectsCount                                                              objc.SEL // arrayWithObjects:count:
+	SelAuthorizationStatus                                                                objc.SEL // authorizationStatus
+	SelBadgeSetting                                                                       objc.SEL // badgeSetting
 	SelCategoryWithIdentifierActionsIntentIdentifiersHiddenPreviewsBodyPlaceholderOptions objc.SEL // categoryWithIdentifier:actions:intentIdentifiers:hiddenPreviewsBodyPlaceholder:options:
 	SelCategoryWithIdentifierActionsIntentIdentifiersOptions                              objc.SEL // categoryWithIdentifier:actions:intentIdentifiers:options:
 	SelCode                                                                               objc.SEL // code
@@ -42,12 +47,15 @@ var (
 	SelDelegate                                                                           objc.SEL // delegate
 	SelDomain                                                                             objc.SEL // domain
 	SelGetDeliveredNotificationsWithCompletionHandler                                     objc.SEL // getDeliveredNotificationsWithCompletionHandler:
+	SelGetNotificationSettingsWithCompletionHandler                                       objc.SEL // getNotificationSettingsWithCompletionHandler:
 	SelIdentifier                                                                         objc.SEL // identifier
 	SelInit                                                                               objc.SEL // init
 	SelIsEqualToString                                                                    objc.SEL // isEqualToString:
 	SelIsKindOfClass                                                                      objc.SEL // isKindOfClass:
 	SelLocalizedDescription                                                               objc.SEL // localizedDescription
+	SelLockScreenSetting                                                                  objc.SEL // lockScreenSetting
 	SelNotification                                                                       objc.SEL // notification
+	SelNotificationCenterSetting                                                          objc.SEL // notificationCenterSetting
 	SelObjectAtIndex                                                                      objc.SEL // objectAtIndex:
 	SelRelease                                                                            objc.SEL // release
 	SelRemoveDeliveredNotificationsWithIdentifiers                                        objc.SEL // removeDeliveredNotificationsWithIdentifiers:
@@ -56,6 +64,7 @@ var (
 	SelRequestAuthorizationWithOptionsCompletionHandler                                   objc.SEL // requestAuthorizationWithOptions:completionHandler:
 	SelRequestWithIdentifierContentTrigger                                                objc.SEL // requestWithIdentifier:content:trigger:
 	SelRespondsToSelector                                                                 objc.SEL // respondsToSelector:
+	SelScheduledDeliverySetting                                                           objc.SEL // scheduledDeliverySetting
 	SelSetBody                                                                            objc.SEL // setBody:
 	SelSetCategoryIdentifier                                                              objc.SEL // setCategoryIdentifier:
 	SelSetDelegate                                                                        objc.SEL // setDelegate:
@@ -67,7 +76,10 @@ var (
 	SelSetThreadIdentifier                                                                objc.SEL // setThreadIdentifier:
 	SelSetTitle                                                                           objc.SEL // setTitle:
 	SelSetWithArray                                                                       objc.SEL // setWithArray:
+	SelShowPreviewsSetting                                                                objc.SEL // showPreviewsSetting
+	SelSoundSetting                                                                       objc.SEL // soundSetting
 	SelStringWithUTF8String                                                               objc.SEL // stringWithUTF8String:
+	SelTimeSensitiveSetting                                                               objc.SEL // timeSensitiveSetting
 	SelUserText                                                                           objc.SEL // userText
 )
 
@@ -85,6 +97,7 @@ var symbols = objc.Table{
 		{Name: "UNNotificationCategory", Ptr: &ClsUNNotificationCategory},
 		{Name: "UNNotificationRequest", Ptr: &ClsUNNotificationRequest},
 		{Name: "UNNotificationResponse", Ptr: &ClsUNNotificationResponse},
+		{Name: "UNNotificationSettings", Ptr: &ClsUNNotificationSettings},
 		{Name: "UNNotificationSound", Ptr: &ClsUNNotificationSound},
 		{Name: "UNTextInputNotificationAction", Ptr: &ClsUNTextInputNotificationAction},
 		{Name: "UNTextInputNotificationResponse", Ptr: &ClsUNTextInputNotificationResponse},
@@ -95,8 +108,12 @@ var symbols = objc.Table{
 		{Name: "actionWithIdentifier:title:options:", Ptr: &SelActionWithIdentifierTitleOptions},
 		{Name: "actionWithIdentifier:title:options:textInputButtonTitle:textInputPlaceholder:", Ptr: &SelActionWithIdentifierTitleOptionsTextInputButtonTitleTextInputPlaceholder},
 		{Name: "addNotificationRequest:withCompletionHandler:", Ptr: &SelAddNotificationRequestWithCompletionHandler},
+		{Name: "alertSetting", Ptr: &SelAlertSetting},
+		{Name: "alertStyle", Ptr: &SelAlertStyle},
 		{Name: "alloc", Ptr: &SelAlloc},
 		{Name: "arrayWithObjects:count:", Ptr: &SelArrayWithObjectsCount},
+		{Name: "authorizationStatus", Ptr: &SelAuthorizationStatus},
+		{Name: "badgeSetting", Ptr: &SelBadgeSetting},
 		{Name: "categoryWithIdentifier:actions:intentIdentifiers:hiddenPreviewsBodyPlaceholder:options:", Ptr: &SelCategoryWithIdentifierActionsIntentIdentifiersHiddenPreviewsBodyPlaceholderOptions},
 		{Name: "categoryWithIdentifier:actions:intentIdentifiers:options:", Ptr: &SelCategoryWithIdentifierActionsIntentIdentifiersOptions},
 		{Name: "code", Ptr: &SelCode},
@@ -106,12 +123,15 @@ var symbols = objc.Table{
 		{Name: "delegate", Ptr: &SelDelegate},
 		{Name: "domain", Ptr: &SelDomain},
 		{Name: "getDeliveredNotificationsWithCompletionHandler:", Ptr: &SelGetDeliveredNotificationsWithCompletionHandler},
+		{Name: "getNotificationSettingsWithCompletionHandler:", Ptr: &SelGetNotificationSettingsWithCompletionHandler},
 		{Name: "identifier", Ptr: &SelIdentifier},
 		{Name: "init", Ptr: &SelInit},
 		{Name: "isEqualToString:", Ptr: &SelIsEqualToString},
 		{Name: "isKindOfClass:", Ptr: &SelIsKindOfClass},
 		{Name: "localizedDescription", Ptr: &SelLocalizedDescription},
+		{Name: "lockScreenSetting", Ptr: &SelLockScreenSetting},
 		{Name: "notification", Ptr: &SelNotification},
+		{Name: "notificationCenterSetting", Ptr: &SelNotificationCenterSetting},
 		{Name: "objectAtIndex:", Ptr: &SelObjectAtIndex},
 		{Name: "release", Ptr: &SelRelease},
 		{Name: "removeDeliveredNotificationsWithIdentifiers:", Ptr: &SelRemoveDeliveredNotificationsWithIdentifiers},
@@ -120,6 +140,7 @@ var symbols = objc.Table{
 		{Name: "requestAuthorizationWithOptions:completionHandler:", Ptr: &SelRequestAuthorizationWithOptionsCompletionHandler},
 		{Name: "requestWithIdentifier:content:trigger:", Ptr: &SelRequestWithIdentifierContentTrigger},
 		{Name: "respondsToSelector:", Ptr: &SelRespondsToSelector},
+		{Name: "scheduledDeliverySetting", Ptr: &SelScheduledDeliverySetting},
 		{Name: "setBody:", Ptr: &SelSetBody},
 		{Name: "setCategoryIdentifier:", Ptr: &SelSetCategoryIdentifier},
 		{Name: "setDelegate:", Ptr: &SelSetDelegate},
@@ -131,7 +152,10 @@ var symbols = objc.Table{
 		{Name: "setThreadIdentifier:", Ptr: &SelSetThreadIdentifier},
 		{Name: "setTitle:", Ptr: &SelSetTitle},
 		{Name: "setWithArray:", Ptr: &SelSetWithArray},
+		{Name: "showPreviewsSetting", Ptr: &SelShowPreviewsSetting},
+		{Name: "soundSetting", Ptr: &SelSoundSetting},
 		{Name: "stringWithUTF8String:", Ptr: &SelStringWithUTF8String},
+		{Name: "timeSensitiveSetting", Ptr: &SelTimeSensitiveSetting},
 		{Name: "userText", Ptr: &SelUserText},
 	},
 	Checks: []objc.Check{
@@ -177,5 +201,16 @@ var symbols = objc.Table{
 		{Class: &ClsUNNotificationAction, Sel: &SelActionWithIdentifierTitleOptions, Static: true, Spell: "+[UNNotificationAction actionWithIdentifier:title:options:]"},
 		{Class: &ClsUNTextInputNotificationAction, Sel: &SelActionWithIdentifierTitleOptionsTextInputButtonTitleTextInputPlaceholder, Static: true, Spell: "+[UNTextInputNotificationAction actionWithIdentifier:title:options:textInputButtonTitle:textInputPlaceholder:]"},
 		{Class: &ClsUNTextInputNotificationResponse, Sel: &SelUserText, Static: false, Spell: "-[UNTextInputNotificationResponse userText]"},
+		{Class: &ClsUNUserNotificationCenter, Sel: &SelGetNotificationSettingsWithCompletionHandler, Static: false, Spell: "-[UNUserNotificationCenter getNotificationSettingsWithCompletionHandler:]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelAuthorizationStatus, Static: false, Spell: "-[UNNotificationSettings authorizationStatus]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelAlertStyle, Static: false, Spell: "-[UNNotificationSettings alertStyle]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelAlertSetting, Static: false, Spell: "-[UNNotificationSettings alertSetting]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelSoundSetting, Static: false, Spell: "-[UNNotificationSettings soundSetting]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelBadgeSetting, Static: false, Spell: "-[UNNotificationSettings badgeSetting]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelLockScreenSetting, Static: false, Spell: "-[UNNotificationSettings lockScreenSetting]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelNotificationCenterSetting, Static: false, Spell: "-[UNNotificationSettings notificationCenterSetting]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelTimeSensitiveSetting, Static: false, Spell: "-[UNNotificationSettings timeSensitiveSetting]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelScheduledDeliverySetting, Static: false, Spell: "-[UNNotificationSettings scheduledDeliverySetting]"},
+		{Class: &ClsUNNotificationSettings, Sel: &SelShowPreviewsSetting, Static: false, Spell: "-[UNNotificationSettings showPreviewsSetting]"},
 	},
 }

@@ -55,3 +55,16 @@ UNNotificationCategory +categoryWithIdentifier:actions:intentIdentifiers:hiddenP
 UNNotificationAction +actionWithIdentifier:title:options:
 UNTextInputNotificationAction +actionWithIdentifier:title:options:textInputButtonTitle:textInputPlaceholder:
 UNTextInputNotificationResponse -userText
+
+# Settings (macOS 12+, like -setInterruptionLevel: above).
+UNUserNotificationCenter -getNotificationSettingsWithCompletionHandler:
+UNNotificationSettings -authorizationStatus
+UNNotificationSettings -alertStyle
+UNNotificationSettings -alertSetting
+UNNotificationSettings -soundSetting
+UNNotificationSettings -badgeSetting
+UNNotificationSettings -lockScreenSetting
+UNNotificationSettings -notificationCenterSetting
+UNNotificationSettings -timeSensitiveSetting
+UNNotificationSettings -scheduledDeliverySetting
+UNNotificationSettings -showPreviewsSetting
