@@ -185,6 +185,12 @@ open, and what was measured on the way (macOS 27, Apple silicon).
   with the default, modal-panel and event-tracking modes named one by one;
   the common-modes pseudo mode did not fire.
 
+- **`Do` and `Async` share a queue of the library's, not one block of the main
+  queue each.** libdispatch serves what the main queue has before events get
+  their turn: with a goroutine that calls `Async` without pause and functions of
+  0.2 ms, 5 of 6 clicks did not arrive within 1.5 s (macOS 27). One block now
+  works for at most 8 ms and queues itself again behind the events. A single
+  function that takes longer still holds up everything.
 - **Quitting ends the process.** After `replyToApplicationShouldTerminate:YES`
   AppKit calls `applicationWillTerminate:` and `exit()`. `Run` therefore does
   not return after a quit; the delegate exits with status 1 if `fn`
