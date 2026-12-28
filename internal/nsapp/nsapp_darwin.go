@@ -135,6 +135,7 @@ var (
 	openHandler   func([]*url.URL)
 	openBuffer    [][]*url.URL
 	reopenHandler func(hasVisibleWindows bool)
+	quitHandler   func() bool
 	dockMenu      objc.ID
 	aeInstalled   bool
 )
@@ -142,6 +143,7 @@ var (
 // Built-in methods of the application subclass.
 var (
 	selSendEvent     objc.SEL
+	selTerminate     objc.SEL
 	selIsHandling    objc.SEL
 	selSetHandling   objc.SEL
 	selShouldTerm    objc.SEL
@@ -333,6 +335,7 @@ func create(rs []Requirement) (objc.ID, error) {
 		Super: sym.ClsNSApplication,
 		Methods: []objc.MethodDef{
 			{Cmd: selSendEvent, Fn: sendEvent},
+			{Cmd: selTerminate, Fn: terminate},
 			{Cmd: selIsHandling, Fn: func(objc.ID, objc.SEL) bool { return handlingSendEvent }},
 			{Cmd: selSetHandling, Fn: func(_ objc.ID, _ objc.SEL, v bool) { handlingSendEvent = v }},
 		},
@@ -379,6 +382,14 @@ func sendEvent(self objc.ID, cmd objc.SEL, ev objc.ID) {
 	handlingSendEvent = was
 }
 
+// terminate: is ignored while the handler of OnQuit has not answered. AppKit
+// would end the process at once, without asking the delegate again.
+func terminate(self objc.ID, cmd objc.SEL, sender objc.ID) {
+	if !loop.Asking() {
+		akobjc.SendSuper(self, ownClass, cmd, sender)
+	}
+}
+
 // OnSendEvent adds a hook that runs on the main thread, synchronously,
 // before NSApp dispatches each event. It only works on the library's own
 // class.
@@ -404,6 +415,7 @@ func registerSelectors() {
 		return
 	}
 	selSendEvent = objc.RegisterName("sendEvent:")
+	selTerminate = objc.RegisterName("terminate:")
 	selIsHandling = objc.RegisterName("isHandlingSendEvent")
 	selSetHandling = objc.RegisterName("setHandlingSendEvent:")
 	selShouldTerm = objc.RegisterName("applicationShouldTerminate:")
@@ -418,8 +430,9 @@ func registerSelectors() {
 
 // NSApplicationTerminateReply.
 const (
-	terminateNow   = 1
-	terminateLater = 2
+	terminateCancel = 0
+	terminateNow    = 1
+	terminateLater  = 2
 )
 
 // setDelegate installs our delegate unless the host has one. Main thread.
@@ -433,12 +446,7 @@ func setDelegate(app objc.ID) error {
 		Super:     sym.ClsNSObject,
 		Protocols: []string{"NSApplicationDelegate"},
 		Methods: []objc.MethodDef{
-			{Cmd: selShouldTerm, Fn: func(objc.ID, objc.SEL, objc.ID) uint {
-				if loop.ShouldTerminate() {
-					return terminateLater
-				}
-				return terminateNow
-			}},
+			{Cmd: selShouldTerm, Fn: func(objc.ID, objc.SEL, objc.ID) uint { return shouldTerminate() }},
 			{Cmd: selWillTerm, Fn: func(objc.ID, objc.SEL, objc.ID) {
 				if code, ok := loop.ExitCode(); ok && code != 0 {
 					os.Exit(code)
@@ -453,8 +461,8 @@ func setDelegate(app objc.ID) error {
 			}},
 			{Cmd: selDockMenu, Fn: func(objc.ID, objc.SEL, objc.ID) objc.ID { return dockMenu }},
 			{Cmd: selSecureRestore, Fn: func(objc.ID, objc.SEL, objc.ID) bool { return true }},
-			{Cmd: selReplyTerm, Fn: func(_ objc.ID, _ objc.SEL, _ objc.ID) {
-				app.Send(sym.SelReplyToApplicationShouldTerminate, true)
+			{Cmd: selReplyTerm, Fn: func(_ objc.ID, _ objc.SEL, no objc.ID) {
+				app.Send(sym.SelReplyToApplicationShouldTerminate, no == 0)
 			}},
 		},
 	})
@@ -469,13 +477,59 @@ func setDelegate(app objc.ID) error {
 	return nil
 }
 
+// shouldTerminate asks the handler of OnQuit, if there is one, and then Run's
+// function to return. Main thread.
+func shouldTerminate() uint {
+	mu.Lock()
+	h := quitHandler
+	mu.Unlock()
+	if h != nil {
+		switch loop.Ask() {
+		case loop.AskNow:
+			// Not on the event goroutine: the answer may take minutes.
+			go func() {
+				quit := h()
+				switch {
+				case !loop.Answered(): // Run's function returned meanwhile, and Run has replied
+				case !quit:
+					replyTerminate(false)
+				case !loop.ShouldTerminate():
+					replyTerminate(true) // no Run that would reply when its function is back
+				}
+			}()
+			return terminateLater
+		case loop.AskedAlready:
+			return terminateCancel // the first quit is still waiting for its answer
+		}
+	}
+	if loop.ShouldTerminate() {
+		return terminateLater
+	}
+	return terminateNow
+}
+
+// OnQuit sets the handler that is asked before the application quits. Needs
+// the library's delegate.
+func OnQuit(h func() bool) error {
+	if !OwnDelegate() {
+		return ErrForeignDelegate
+	}
+	mu.Lock()
+	quitHandler = h
+	mu.Unlock()
+	return nil
+}
+
 // ReplyTerminate lets a quit that applicationShouldTerminate: put on hold
-// proceed. Safe from any goroutine. The reply goes through a run loop source
+// proceed. Safe from any goroutine.
+func ReplyTerminate() { replyTerminate(true) }
+
+// replyTerminate answers a quit that is on hold. Safe from any goroutine. The reply goes through a run loop source
 // (performSelectorOnMainThread) rather than the main dispatch queue: while the quit is
 // on hold, AppKit runs a modal loop, possibly inside a main-queue block
 // (terminate: called from mainthread.Do), and the serial main queue would
 // never get to the reply.
-func ReplyTerminate() {
+func replyTerminate(quit bool) {
 	mu.Lock()
 	d := delegate
 	mu.Unlock()
@@ -483,13 +537,17 @@ func ReplyTerminate() {
 		return
 	}
 	akobjc.WithPool(func() {
+		no := objc.ID(0)
+		if !quit {
+			no = d // any object will do
+		}
 		modes := objc.ID(sym.ClsNSMutableArray).Send(sym.SelArray)
 		// Named one by one: the common-modes pseudo mode did not fire
 		// while the quit was on hold (measured on macOS 27).
 		for _, m := range []string{"kCFRunLoopDefaultMode", "NSModalPanelRunLoopMode", "NSEventTrackingRunLoopMode"} {
 			modes.Send(sym.SelAddObject, akobjc.NSString(m))
 		}
-		d.Send(sym.SelPerformSelectorOnMainThreadWithObjectWaitUntilDoneModes, selReplyTerm, objc.ID(0), false, modes)
+		d.Send(sym.SelPerformSelectorOnMainThreadWithObjectWaitUntilDoneModes, selReplyTerm, no, false, modes)
 	})
 }
 

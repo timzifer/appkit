@@ -293,6 +293,26 @@ func OnOpen(h func(urls []*url.URL)) error {
 	return nsapp.OnOpen(h)
 }
 
+// OnQuit sets the question asked before the application quits: Cmd-Q, Quit in
+// the Dock menu, logout, shutdown. If h returns false, the application stays,
+// and a logout is cancelled. If it returns true, the quit goes on as without a
+// handler: Run's context ends. A context that ends for another reason does not
+// ask. nil removes the handler.
+//
+// h runs on a goroutine of the library's, never on the main thread, and may take
+// its time, for example to show a sheet with mainthread.Async. While it has not
+// answered, further requests to quit are ignored (AppKit itself would end the
+// process), if NSApp is of the library's class. mainthread.Do works in h,
+// unless the quit came from inside a function given to Do or Async.
+//
+// It returns ErrForeignDelegate when the host owns the delegate.
+func OnQuit(h func() bool) error {
+	if _, err := installed(); err != nil {
+		return err
+	}
+	return nsapp.OnQuit(h)
+}
+
 // OnReopen sets the handler for a click on the Dock icon of the running
 // application. hasVisibleWindows is always false when the host owns the
 // delegate.

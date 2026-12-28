@@ -152,6 +152,7 @@ var (
 	termMu      sync.Mutex
 	termCancel  context.CancelCauseFunc
 	termPending bool
+	termAsking  bool // the handler of OnQuit has not answered yet
 	termDone    bool
 	termCode    int
 )
@@ -160,7 +161,47 @@ var (
 func StartRun(cancel context.CancelCauseFunc) {
 	termMu.Lock()
 	defer termMu.Unlock()
-	termCancel, termPending, termDone, termCode = cancel, false, false, 0
+	termCancel, termPending, termAsking, termDone, termCode = cancel, false, false, false, 0
+}
+
+// Question says whether the handler of OnQuit is to be asked.
+type Question int
+
+const (
+	AskNow       Question = iota
+	AskedAlready          // and not answered yet
+	NoQuestion            // it was answered with yes, or Run's fn has returned
+)
+
+// Ask is called before the handler of OnQuit.
+func Ask() Question {
+	termMu.Lock()
+	defer termMu.Unlock()
+	if termAsking {
+		return AskedAlready
+	}
+	if termPending || termDone {
+		return NoQuestion
+	}
+	termAsking = true
+	return AskNow
+}
+
+// Asking reports whether the handler of OnQuit has not answered yet.
+func Asking() bool {
+	termMu.Lock()
+	defer termMu.Unlock()
+	return termAsking
+}
+
+// Answered is called behind the handler of OnQuit. It reports whether the
+// answer still matters.
+func Answered() bool {
+	termMu.Lock()
+	defer termMu.Unlock()
+	was := termAsking
+	termAsking = false
+	return was
 }
 
 // ShouldTerminate is called by the delegate's applicationShouldTerminate:.
@@ -184,6 +225,9 @@ func ShouldTerminate() bool {
 func FinishRun(exitCode int) (reply bool) {
 	termMu.Lock()
 	defer termMu.Unlock()
+	if termAsking { // fn returned by itself: nobody waits for the answer any more
+		termAsking, termPending = false, true
+	}
 	termDone = true
 	termCode = exitCode
 	termCancel = nil
