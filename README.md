@@ -60,6 +60,7 @@ the main thread the same way in every state, through the main dispatch queue:
 `Run`'s context with cause `mainthread.ErrTerminated`; the quit waits
 (`NSTerminateLater`) until `fn` has returned, then AppKit ends the process
 (status 0, or 1 if `fn` returned an error). Clean up inside `fn`.
+To ask first ("Save changes?") and perhaps stay, set `app.OnQuit`.
 
 ## One NSApp
 
@@ -82,7 +83,7 @@ host has its own delegate, features that need the delegate report
 | Package | What |
 |---|---|
 | [`mainthread`](mainthread) | `Run`, `ExternalPump`/`Drain`, `Mode`, `Do`/`DoTimeout`/`Async`/`After`, `IsMainThread` |
-| [`app`](app) | `Install`, `Current`, `Require`, `OnSendEvent`, `FinishLaunching`, `Activate`, activation policy and `ShowInDock`, main menu (`SetMainMenu`, `InstallDefaultMenu`), `SetDockMenu`, `OnOpen` (with cold-start buffer), `OnReopen`, `Dock()` badge, icon and attention |
+| [`app`](app) | `Install`, `Current`, `Require`, `OnSendEvent`, `FinishLaunching`, `Activate`, activation policy and `ShowInDock`, main menu (`SetMainMenu`, `InstallDefaultMenu`), `SetDockMenu`, `OnOpen` (with cold-start buffer), `OnReopen`, `OnQuit`, `Dock()` badge, icon and attention |
 | [`menu`](menu) | a tree of `menu.Item` values → `NSMenu`; `Update` in place (also while open), `OnWillOpen`/`OnDidClose`; clicks run off the main thread |
 | [`image`](image) | PNG or `image.Image` → `NSImage`, template flag, size in points |
 | [`screen`](screen) | screens, frames, scale, top-left coordinates, mouse position, change events |

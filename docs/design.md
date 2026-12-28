@@ -29,9 +29,9 @@ open, and what was measured on the way (macOS 27, Apple silicon).
    too. gomium (`go 1.23.2`) has to move to 1.25 to use it.
 
 5. **purego callback slots.** Fixed, not per menu, item or observer: 1
-   dispatch trampoline, 3 for the application subclass (+1 per
+   dispatch trampoline, 4 for the application subclass (+1 per
    `app.Method` requirement), 7 for the delegate, 1 for Apple Event
-   handlers, 1 for notification observers, 3 for menu targets: about 16 of
+   handlers, 1 for notification observers, 3 for menu targets: about 17 of
    purego's 2000 per process.
 
 6. **Foreign delegate.** No proxy around the host's delegate. With a
@@ -196,6 +196,13 @@ open, and what was measured on the way (macOS 27, Apple silicon).
   not return after a quit; the delegate exits with status 1 if `fn`
   returned an error. Replying NO and returning from `Run` instead would
   cancel a logout.
+
+- **A second quit does not ask again.** If `terminate:` arrives while the
+  first is on hold, AppKit ends the process at once: no second
+  `applicationShouldTerminate:`, measured in Objective-C too. While the handler
+  of `app.OnQuit` has not answered, our application class therefore ignores
+  `terminate:`. After a yes, while `Run`'s `fn` cleans up, it still works: that
+  way a user gets rid of a program that hangs.
 
 - **Touch ID, by hand.** `secureenclave`'s manual test
   (`APPKIT_TEST_TOUCHID=1 go test -run Manual -v ./secureenclave`) passed

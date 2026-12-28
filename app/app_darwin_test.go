@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -32,6 +33,10 @@ var cefMethods = []MethodDesc{
 }
 
 func TestMain(m *testing.M) {
+	if os.Getenv("APPKIT_TEST_ASK") != "" {
+		askChild(os.Getenv("APPKIT_TEST_ASK"))
+		return
+	}
 	if os.Getenv("APPKIT_TEST_QUIT") != "" {
 		quitChild()
 		return
@@ -225,6 +230,84 @@ func TestQuitEndsContextAndWaitsForFn(t *testing.T) {
 		}
 		if code != wantCode {
 			t.Errorf("%s: exit code %d, want %d", mode, code, wantCode)
+		}
+	}
+}
+
+// askChild runs in a subprocess with a handler of OnQuit.
+func askChild(mode string) {
+	err := mainthread.Run(context.Background(), func(ctx context.Context) error {
+		a, err := Install(Options{})
+		if err != nil {
+			return err
+		}
+		// As Cmd-Q, not from inside the main queue.
+		quit := func() {
+			a.Send(objc.RegisterName("performSelectorOnMainThread:withObject:waitUntilDone:"), objc.RegisterName("terminate:"), objc.ID(0), false)
+		}
+		var n atomic.Int32
+		asked := make(chan struct{}, 10)
+		stop := make(chan struct{})
+		if err := OnQuit(func() bool {
+			asked <- struct{}{}
+			i := n.Add(1)
+			if i == 1 {
+				if mainthread.IsMainThread() {
+					fmt.Println("asked on the main thread")
+				}
+				quit() // is ignored while the question is open
+				for range 20 {
+					if err := mainthread.DoTimeout(func() {}, 2*time.Second); err != nil {
+						fmt.Println("Do:", err)
+						os.Exit(4)
+					}
+					time.Sleep(5 * time.Millisecond)
+				}
+				if mode == "return" {
+					close(stop)
+					select {} // the user never answers
+				}
+			}
+			fmt.Println("question", i)
+			return i == 2
+		}); err != nil {
+			return err
+		}
+		time.Sleep(100 * time.Millisecond) // let AppKit finish launching
+		quit()
+		<-asked
+		if mode == "return" {
+			<-stop
+			fmt.Println("fn returned")
+			return nil
+		}
+		time.Sleep(300 * time.Millisecond)
+		if ctx.Err() != nil {
+			fmt.Println("no was taken for yes")
+		}
+		quit()
+		<-ctx.Done()
+		fmt.Println("cause:", context.Cause(ctx))
+		return nil
+	})
+	fmt.Println("Run returned:", err) // must not happen: AppKit exits
+	os.Exit(3)
+}
+
+// TestOnQuit: the first answer is no, the second yes. In the other mode fn
+// returns while the question is open.
+func TestOnQuit(t *testing.T) {
+	for mode, want := range map[string]string{
+		"answer": "question 1\nquestion 2\ncause: " + mainthread.ErrTerminated.Error() + "\n",
+		"return": "fn returned\n",
+	} {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^$")
+		cmd.Env = append(os.Environ(), "APPKIT_TEST_ASK="+mode)
+		out, err := cmd.Output()
+		cancel()
+		if err != nil || string(out) != want {
+			t.Errorf("%s: %v, output %q, want %q", mode, err, out, want)
 		}
 	}
 }
