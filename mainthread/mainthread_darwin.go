@@ -80,8 +80,10 @@ func Do(fn func()) { dispatch.Do(fn) }
 // ErrTimeout is returned.
 func DoTimeout(fn func(), timeout time.Duration) error { return dispatch.DoTimeout(fn, timeout) }
 
-// Async queues fn on the main thread without waiting. A panic in fn crashes
-// the program, as an unrecovered panic in a goroutine would.
+// Async queues fn on the main thread without waiting, also when called there.
+// Functions run in the order of the calls, together with those of Do from other
+// threads. However many are queued, events are handled in between. A panic in fn
+// crashes the program, as an unrecovered panic in a goroutine would.
 func Async(fn func()) { dispatch.Async(fn) }
 
 // After queues fn on the main thread once d has passed (dispatch_after).

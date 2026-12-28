@@ -21,46 +21,79 @@ import (
 // function in time: nobody is running the main run loop.
 var ErrTimeout = errors.New("appkit: main run loop did not respond")
 
+// turn is how long queued functions may run before events get their turn. libdispatch
+// serves the main queue until what is there is done, so with one block per
+// function a goroutine that keeps queueing keeps out clicks and keys.
+const turn = 8 * time.Millisecond
+
 type job struct {
-	fn   func()
-	done chan any // receives the recovered panic value, or nil; nil for Async
+	fn      func()   // nil once the waiter gave up (DoTimeout)
+	started bool     // no longer in the queue
+	done    chan any // receives the recovered panic value, or nil; nil for Async
 }
 
 var (
 	trampOnce sync.Once
 	tramp     uintptr
 
+	// jobsMu guards what follows and the fields of every job.
 	jobsMu sync.Mutex
-	jobs   = map[uintptr]*job{}
+	queue  []*job               // Do and Async, in the order of the calls
+	posted bool                 // the main queue has a block that serves queue
+	timed  = map[uintptr]*job{} // After
 	nextID uintptr
 )
 
 // trampoline is the dispatch_function_t handed to dispatch_async_f and
 // dispatch_after_f. One purego callback slot serves every job: the context
-// is a key into jobs, never a Go pointer.
+// is 0 for queue and a key into timed otherwise, never a Go pointer.
 func trampoline() uintptr {
 	trampOnce.Do(func() { tramp = purego.NewCallback(runDispatched) })
 	return tramp
 }
 
 func runDispatched(ctx uintptr) {
-	jobsMu.Lock()
-	j := jobs[ctx]
-	delete(jobs, ctx)
-	jobsMu.Unlock()
-	if j == nil {
-		return // the waiter gave up (DoTimeout)
-	}
-	r := RunPooled(j.fn)
-	if j.done == nil {
-		if r != nil {
-			// Crash as an unrecovered panic would, but on a goroutine of
-			// its own rather than through AppKit's frames.
-			go panic(r)
-		}
+	if ctx != 0 {
+		jobsMu.Lock()
+		j := timed[ctx]
+		delete(timed, ctx)
+		jobsMu.Unlock()
+		run(j.fn, nil)
 		return
 	}
-	j.done <- r
+	for end := time.Now().Add(turn); ; {
+		jobsMu.Lock()
+		if len(queue) == 0 {
+			queue, posted = nil, false
+			jobsMu.Unlock()
+			return
+		}
+		j := queue[0]
+		queue[0] = nil
+		queue = queue[1:]
+		j.started = true
+		fn := j.fn
+		jobsMu.Unlock()
+		if fn != nil {
+			run(fn, j.done)
+		}
+		if time.Now().After(end) {
+			// posted stays true: this block goes on behind the events.
+			sym.DispatchAsyncF(sym.MainQueue, 0, trampoline())
+			return
+		}
+	}
+}
+
+func run(fn func(), done chan any) {
+	r := RunPooled(fn)
+	if done != nil {
+		done <- r
+	} else if r != nil {
+		// Crash as an unrecovered panic would, but on a goroutine of
+		// its own rather than through AppKit's frames.
+		go panic(r)
+	}
 }
 
 // RunPooled runs fn inside an autorelease pool and returns what it panicked
@@ -73,17 +106,14 @@ func RunPooled(fn func()) (recovered any) {
 	return nil
 }
 
-func enqueue(fn func(), wait bool) (uintptr, *job) {
-	j := &job{fn: fn}
-	if wait {
-		j.done = make(chan any, 1)
-	}
+func enqueue(j *job) {
 	jobsMu.Lock()
-	nextID++
-	id := nextID
-	jobs[id] = j
-	jobsMu.Unlock()
-	return id, j
+	defer jobsMu.Unlock()
+	queue = append(queue, j)
+	if !posted {
+		posted = true
+		sym.DispatchAsyncF(sym.MainQueue, 0, trampoline())
+	}
 }
 
 // IsMainThread reports whether the caller runs on the process main thread.
@@ -112,8 +142,8 @@ func do(fn func(), timeout time.Duration) error {
 		}
 		return nil
 	}
-	id, j := enqueue(fn, true)
-	sym.DispatchAsyncF(sym.MainQueue, id, trampoline())
+	j := &job{fn: fn, done: make(chan any, 1)}
+	enqueue(j)
 
 	var r any
 	if timeout <= 0 {
@@ -125,10 +155,12 @@ func do(fn func(), timeout time.Duration) error {
 		case r = <-j.done:
 		case <-t.C:
 			jobsMu.Lock()
-			_, queued := jobs[id]
-			delete(jobs, id)
+			started := j.started
+			if !started {
+				j.fn = nil
+			}
 			jobsMu.Unlock()
-			if queued {
+			if !started {
 				return ErrTimeout // never started, and now never will
 			}
 			r = <-j.done // already running: wait it out
@@ -146,8 +178,7 @@ func do(fn func(), timeout time.Duration) error {
 // AppKit.
 func Async(fn func()) {
 	sym.MustBind()
-	id, _ := enqueue(fn, false)
-	sym.DispatchAsyncF(sym.MainQueue, id, trampoline())
+	enqueue(&job{fn: fn})
 }
 
 // After queues fn on the main thread once d has passed (dispatch_after).
@@ -158,6 +189,10 @@ func After(d time.Duration, fn func()) {
 		Async(fn)
 		return
 	}
-	id, _ := enqueue(fn, false)
+	jobsMu.Lock()
+	nextID++
+	id := nextID
+	timed[id] = &job{fn: fn}
+	jobsMu.Unlock()
 	sym.DispatchAfterF(sym.DispatchTimeAfter(int64(d)), sym.MainQueue, id, trampoline())
 }
