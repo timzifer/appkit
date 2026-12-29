@@ -4,6 +4,13 @@
   <img src="docs/images/gopher.png" alt="appkit gopher" width="200">
 </p>
 
+> **appkit is no longer developed.** It continues as
+> [go-macapp](https://github.com/timzifer/go-macapp) (the program itself: `NSApp`, main loop, menus,
+> notifications, bundle), [go-mactrust](https://github.com/timzifer/go-mactrust) (`secureenclave`,
+> `keychain`, `codesign`, `peer`) and [go-objc](https://github.com/timzifer/go-objc) (`objc`,
+> `cmd/objcgen`). `screen` and `appearance` have no successor. This last version has every package and
+> keeps working.
+
 appkit manages `NSApp`, the main thread, the main run loop and a few
 application-wide services for Go programs on macOS. It is **not** a set of
 AppKit bindings: windows, dialogs, the clipboard and the like stay with
