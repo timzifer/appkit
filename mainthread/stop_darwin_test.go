@@ -28,6 +28,9 @@ func dialog() int {
 // dialogChild runs in a subprocess: the function of Run returns while a dialog
 // is open. A second Run must not be stopped by what is left of the first.
 func dialogChild(how string) {
+	if how == "again" {
+		againChild()
+	}
 	time.AfterFunc(8*time.Second, func() { fmt.Println("Run does not return"); os.Exit(4) })
 	show := func() { fmt.Println("answer", dialog()) }
 	for range 2 {
@@ -48,6 +51,54 @@ func dialogChild(how string) {
 		fmt.Println("Run returned:", err)
 	}
 	os.Exit(0)
+}
+
+// againChild calls Run many times. What is left of one must neither stop the
+// next too early nor keep it from being stopped.
+func againChild() {
+	last := make(chan struct{}, 1)
+	go func() {
+		for {
+			select {
+			case <-last:
+			case <-time.After(5 * time.Second):
+				fmt.Println("Run does not return")
+				os.Exit(4)
+			}
+		}
+	}()
+	for i, start := 0, time.Now(); time.Since(start) < 3*time.Second; i++ {
+		back := false
+		err := Run(context.Background(), func(context.Context) error {
+			if i%2 == 1 {
+				time.Sleep(time.Millisecond)
+				if err := DoTimeout(func() {}, 3*time.Second); err != nil {
+					return err
+				}
+			}
+			back = true
+			return nil
+		})
+		if err != nil || !back {
+			fmt.Println("Run", i, "returned", err, "fn is back:", back)
+			os.Exit(5)
+		}
+		last <- struct{}{}
+	}
+	os.Exit(0)
+}
+
+func TestRunAfterRun(t *testing.T) {
+	for i := range 4 {
+		t.Run(fmt.Sprint(i), func(t *testing.T) {
+			t.Parallel()
+			cmd := exec.Command(os.Args[0], "-test.run=^$")
+			cmd.Env = append(os.Environ(), "APPKIT_TEST_DIALOG=again")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Errorf("%v, output:\n%s", err, out)
+			}
+		})
+	}
 }
 
 var handlers int
