@@ -24,13 +24,17 @@ import (
 	"context"
 	"runtime/debug"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ebitengine/purego/objc"
 
+	akobjc "github.com/timzifer/appkit/objc"
+
 	"github.com/timzifer/appkit/internal/dispatch"
 	"github.com/timzifer/appkit/internal/loop"
 	"github.com/timzifer/appkit/internal/nsapp"
+	"github.com/timzifer/appkit/internal/observe"
 	"github.com/timzifer/appkit/internal/sym"
 )
 
@@ -138,7 +142,8 @@ func ownerName(what string) string {
 // [NSApp run] on the calling (main) thread until fn returns.
 //
 // Ending ctx is how fn is asked to return. The loop stops only after fn is
-// back, since fn may still need the main thread on its way out.
+// back, since fn may still need the main thread on its way out. Modal dialogs
+// that are open then are ended: runModal returns NSModalResponseStop.
 //
 // When the application is asked to quit (Cmd-Q, Quit in the Dock, the quit
 // Apple Event at logout or shutdown), ctx ends with cause ErrTerminated and
@@ -167,7 +172,7 @@ func Run(ctx context.Context, fn func(ctx context.Context) error) error {
 	loop.StartRun(cancel)
 
 	var fnErr error
-	done := make(chan struct{})
+	done, returned := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(done)
 		fnErr = fn(ctx)
@@ -184,16 +189,72 @@ func Run(ctx context.Context, fn func(ctx context.Context) error) error {
 			nsapp.ReplyTerminate()
 			return
 		}
-		dispatch.Async(func() { stop(app) })
+		keepStopping(app, returned)
 	}()
 
 	app.Send(sym.SelRun)
+	close(returned)
 
 	<-done // closed already; orders the read of fnErr for the race detector
 	return fnErr
 }
 
 const nsEventTypeApplicationDefined = 15
+
+// stopEvery is the time between two attempts of keepStopping.
+const stopEvery = 50 * time.Millisecond
+
+var (
+	stopperOnce sync.Once
+	stopper     objc.ID // sends stop: when told to, 0 if its class was refused
+	selStopNow  objc.SEL
+
+	// stopping is the application whose run is to end, or 0. A message of
+	// keepStopping that comes after that must not stop the next Run.
+	stopping atomic.Uintptr
+	stopSent atomic.Bool // the message is on its way
+)
+
+// keepStopping stops app until returned is closed. While a modal dialog is
+// open, stop: ends the dialog and not the application, and the handler may
+// show another one. The messages do not go through the main dispatch queue:
+// if the dialog was opened from there, the queue waits for it.
+func keepStopping(app objc.ID, returned <-chan struct{}) {
+	stopperOnce.Do(func() {
+		selStopNow = objc.RegisterName("goAppKitStop")
+		cls, err := akobjc.RegisterClass(akobjc.ClassDef{
+			Name:  observe.UniqueName("GoAppKitStopper"),
+			Super: sym.ClsNSObject,
+			Methods: []objc.MethodDef{{Cmd: selStopNow, Fn: func(objc.ID, objc.SEL) {
+				stopSent.Store(false)
+				if app := objc.ID(stopping.Load()); app != 0 {
+					stop(app)
+				}
+			}}},
+		})
+		if err == nil {
+			stopper = objc.ID(cls).Send(sym.SelAlloc).Send(sym.SelInit) // owned for the process lifetime
+		}
+	})
+	if stopper == 0 {
+		dispatch.Async(func() { stop(app) })
+		return
+	}
+	stopping.Store(uintptr(app))
+	defer stopping.Store(0)
+	tick := time.NewTicker(stopEvery)
+	defer tick.Stop()
+	for {
+		if stopSent.CompareAndSwap(false, true) {
+			nsapp.PerformOnMain(stopper, selStopNow, 0)
+		}
+		select {
+		case <-returned:
+			return
+		case <-tick.C:
+		}
+	}
+}
 
 // stop ends -[NSApplication run]. stop: only takes effect after the next
 // event, so post an empty one.

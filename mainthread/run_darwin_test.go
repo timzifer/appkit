@@ -17,6 +17,9 @@ func init() { runtime.LockOSThread() }
 // TestMain drives the main loop with Run, so the tests below run in Owned
 // mode with a real [NSApp run] on the main thread.
 func TestMain(m *testing.M) {
+	if how := os.Getenv("APPKIT_TEST_DIALOG"); how != "" {
+		dialogChild(how)
+	}
 	code := 1
 	err := Run(context.Background(), func(context.Context) error {
 		code = m.Run()

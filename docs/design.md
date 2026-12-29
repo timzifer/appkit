@@ -191,6 +191,11 @@ open, and what was measured on the way (macOS 27, Apple silicon).
   0.2 ms, 5 of 6 clicks did not arrive within 1.5 s (macOS 27). One block now
   works for at most 8 ms and queues itself again behind the events. A single
   function that takes longer still holds up everything.
+- **`stop:` ends a modal dialog and not the application, if one is open.** One
+  `stop:` left `Run` running after its function was back. It is now sent every
+  50 ms until `[NSApp run]` has returned, on the same way as the reply to a
+  quit: a dialog that was opened from `Do` holds up the main queue.
+
 - **Quitting ends the process.** After `replyToApplicationShouldTerminate:YES`
   AppKit calls `applicationWillTerminate:` and `exit()`. `Run` therefore does
   not return after a quit; the delegate exits with status 1 if `fn`
