@@ -193,7 +193,10 @@ func Run(ctx context.Context, fn func(ctx context.Context) error) error {
 	}()
 
 	app.Send(sym.SelRun)
+	stopMu.Lock()
+	stopping.Store(0)
 	close(returned)
+	stopMu.Unlock()
 
 	<-done // closed already; orders the read of fnErr for the race detector
 	return fnErr
@@ -212,6 +215,7 @@ var (
 	// stopping is the application whose run is to end, or 0. A message of
 	// keepStopping that comes after that must not stop the next Run.
 	stopping atomic.Uintptr
+	stopMu   sync.Mutex  // so that nobody sets stopping for a Run that has returned
 	stopSent atomic.Bool // the message is on its way
 )
 
@@ -240,8 +244,15 @@ func keepStopping(app objc.ID, returned <-chan struct{}) {
 		dispatch.Async(func() { stop(app) })
 		return
 	}
+	stopMu.Lock()
+	select {
+	case <-returned: // somebody else has stopped it, and the next Run may be on
+		stopMu.Unlock()
+		return
+	default:
+	}
 	stopping.Store(uintptr(app))
-	defer stopping.Store(0)
+	stopMu.Unlock()
 	tick := time.NewTicker(stopEvery)
 	defer tick.Stop()
 	for {
