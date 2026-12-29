@@ -11,7 +11,7 @@ first so we can agree on the API before you write the code.
 
 ## Before you open a pull request
 
-CI runs the same checks on `macos-latest`:
+CI runs the same checks on `macos-26-intel`, and on `macos-latest` as an optional job:
 
 ```sh
 gofmt -l .                     # prints nothing
