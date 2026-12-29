@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,12 +17,15 @@ import (
 	akobjc "github.com/timzifer/appkit/objc"
 )
 
-// dialog shows an invisible alert and returns the answer.
-func dialog() int {
+// dialog shows an invisible alert and returns the answer. It calls ready when
+// the alert is made: AppKit asks the system for its icon, and on a Mac that has
+// just started the answer can take longer than all the rest.
+func dialog(ready func()) int {
 	a := objc.ID(objc.GetClass("NSAlert")).Send(objc.RegisterName("new"))
 	w := a.Send(objc.RegisterName("window"))
 	w.Send(objc.RegisterName("setAlphaValue:"), float64(0))
 	w.Send(objc.RegisterName("setIgnoresMouseEvents:"), true)
+	ready()
 	return objc.Send[int](a, objc.RegisterName("runModal"))
 }
 
@@ -31,9 +35,22 @@ func dialogChild(how string) {
 	if how == "again" {
 		againChild()
 	}
-	time.AfterFunc(8*time.Second, func() { fmt.Println("Run does not return"); os.Exit(4) })
-	show := func() { fmt.Println("answer", dialog()) }
+	hangs := func(what string) func() {
+		return func() {
+			fmt.Println(what)
+			out, err := exec.Command("sample", fmt.Sprint(os.Getpid()), "1", "-mayDie").Output()
+			stack, _, _ := strings.Cut(string(out), "\n\n    ") // the main thread comes first
+			fmt.Println(err, stack[:min(len(stack), 12000)])
+			os.Exit(4)
+		}
+	}
+	opened := make(chan struct{}, 4)
+	show := func() {
+		slow := time.AfterFunc(2*time.Minute, hangs("AppKit does not make the alert"))
+		fmt.Println("answer", dialog(func() { slow.Stop(); opened <- struct{}{} }))
+	}
 	for range 2 {
+		var limit *time.Timer
 		err := Run(context.Background(), func(context.Context) error {
 			switch how {
 			case "none":
@@ -44,10 +61,18 @@ func dialogChild(how string) {
 			case "two":
 				handler(func() { show(); show() })
 			}
+			if how != "none" {
+				<-opened
+			}
 			time.Sleep(300 * time.Millisecond)
 			fmt.Println("fn returned")
+			limit = time.AfterFunc(8*time.Second, hangs("Run does not return"))
 			return nil
 		})
+		limit.Stop()
+		if how == "two" {
+			<-opened // the second one
+		}
 		fmt.Println("Run returned:", err)
 	}
 	os.Exit(0)

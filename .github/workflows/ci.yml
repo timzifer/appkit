@@ -12,8 +12,22 @@ permissions:
 # [NSApp run], menus, the Dock); macOS runners can queue for a long time, so lint and vulncheck run on Linux and
 # look at the darwin build (every package is darwin-only) through GOOS=darwin.
 jobs:
+  # The Intel job is the required check "test". Apple silicon runners are often not to be had: GitHub then
+  # cancels the job after 15 minutes. So that job is optional, and its failure does not fail the workflow.
   test:
-    runs-on: macos-latest
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: test
+            os: macos-26-intel
+            optional: false
+          - name: test (latest, optional)
+            os: macos-latest
+            optional: true
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.optional }}
     # The tests take about a minute, but the timeout also counts the wait
     # for a macOS runner, which can exceed 15 minutes.
     timeout-minutes: 45
@@ -29,7 +43,8 @@ jobs:
       - name: generated files are up to date
         run: go generate ./... && git diff --exit-code
       - run: go vet ./...
-      - run: go test -race -count=1 ./...
+      # One package after the other: some tests measure how long an event waits.
+      - run: go test -race -count=1 -p 1 ./...
         env:
           CGO_ENABLED: "1" # the race detector needs cgo; the library itself does not
       - name: vet and build every target without cgo
