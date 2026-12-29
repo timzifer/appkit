@@ -536,18 +536,24 @@ func replyTerminate(quit bool) {
 	if d == 0 {
 		return
 	}
+	no := objc.ID(0)
+	if !quit {
+		no = d // any object will do
+	}
+	PerformOnMain(d, selReplyTerm, no)
+}
+
+// PerformOnMain sends sel to obj on the main thread, also while a modal dialog
+// or a menu is open. It does not wait. Safe from any goroutine.
+func PerformOnMain(obj objc.ID, sel objc.SEL, arg objc.ID) {
 	akobjc.WithPool(func() {
-		no := objc.ID(0)
-		if !quit {
-			no = d // any object will do
-		}
 		modes := objc.ID(sym.ClsNSMutableArray).Send(sym.SelArray)
 		// Named one by one: the common-modes pseudo mode did not fire
 		// while the quit was on hold (measured on macOS 27).
 		for _, m := range []string{"kCFRunLoopDefaultMode", "NSModalPanelRunLoopMode", "NSEventTrackingRunLoopMode"} {
 			modes.Send(sym.SelAddObject, akobjc.NSString(m))
 		}
-		d.Send(sym.SelPerformSelectorOnMainThreadWithObjectWaitUntilDoneModes, selReplyTerm, no, false, modes)
+		obj.Send(sym.SelPerformSelectorOnMainThreadWithObjectWaitUntilDoneModes, sel, arg, false, modes)
 	})
 }
 
