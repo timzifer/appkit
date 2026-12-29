@@ -43,7 +43,8 @@ jobs:
       - name: generated files are up to date
         run: go generate ./... && git diff --exit-code
       - run: go vet ./...
-      - run: go test -race -count=1 ./...
+      # One package after the other: some tests measure how long an event waits.
+      - run: go test -race -count=1 -p 1 ./...
         env:
           CGO_ENABLED: "1" # the race detector needs cgo; the library itself does not
       - name: vet and build every target without cgo
