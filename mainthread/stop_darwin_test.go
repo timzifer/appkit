@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -28,8 +30,19 @@ func dialog() int {
 // dialogChild runs in a subprocess: the function of Run returns while a dialog
 // is open. A second Run must not be stopped by what is left of the first.
 func dialogChild(how string) {
-	time.AfterFunc(8*time.Second, func() { fmt.Println("Run does not return"); os.Exit(4) })
-	show := func() { fmt.Println("answer", dialog()) }
+	start := time.Now()
+	var opened atomic.Int64 // when the last dialog was asked for
+	time.AfterFunc(8*time.Second, func() {
+		fmt.Println("Run does not return, last dialog after", time.Duration(opened.Load()))
+		out, err := exec.Command("sample", fmt.Sprint(os.Getpid()), "1", "-mayDie").Output()
+		stack, _, _ := strings.Cut(string(out), "\n\n    ") // the main thread comes first
+		fmt.Println(err, stack[:min(len(stack), 12000)])
+		os.Exit(4)
+	})
+	show := func() {
+		opened.Store(int64(time.Since(start)))
+		fmt.Println("answer", dialog())
+	}
 	for range 2 {
 		err := Run(context.Background(), func(context.Context) error {
 			switch how {
